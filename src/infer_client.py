@@ -56,8 +56,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"HTTP {exc.code}: {exc.read().decode()[:600]}", file=sys.stderr)
         return 1
     for pred in (json.loads(x) for x in out["outputs"][0]["data"]):
-        print(f"  pd={pred['pd']:.4f}  decision={pred['decision']:<7} "
-              f"threshold={pred['threshold']:.3f}  reasons={pred.get('reasons', [])[:2]}")
+        if "pd" in pred:                     # task=binary
+            print(f"  pd={pred['pd']:.4f}  decision={pred['decision']:<7} "
+                  f"threshold={pred['threshold']:.3f}  reasons={pred.get('reasons', [])[:2]}")
+        else:                                 # task=segmentation
+            print(f"  segment={pred['segment']}  risk_index={pred['risk_index']:6.2f}  "
+                  f"band={pred['risk_band']:<6}  atypical={pred['atypical']}  "
+                  f"drivers={[(d['feature'], d['z_vs_segment_centre']) for d in pred['drivers'][:2]]}")
     return 0
 
 

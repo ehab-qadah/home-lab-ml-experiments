@@ -7,11 +7,11 @@ EXPERIMENT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 HOST_DIR="${HOST_DIR:-/mnt/cache/appdata/hermes/Herms_work_repo/home-lab-ml-experiments/experiments/02-borrower-default-risk}"
 IMAGE="${IMAGE:-shuqba/borrower-default:latest}"
 DATASET="${DATASET:-customer-transactions}"
-SERVICE="${SERVICE:-borrower-default-risk}"
+SERVICE="${SERVICE:-borrower-risk-segments}"
 CONFIG="${CONFIG:-configs/credit-default.yaml}"
 
 VM="${VM:-ehab@192.168.10.121}"
-VM_KEY="${VM_KEY:-/opt/data/cache/scratch/ml_node_key}"
+VM_KEY="${VM_KEY:-/opt/data/.ssh/ml_node_key}"
 KUBECTL="ssh -i ${VM_KEY} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null ${VM} sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl"
 
 KAGGLE_DIR="${KAGGLE_DIR:-/mnt/cache/appdata/ml-platform/kaggle}"

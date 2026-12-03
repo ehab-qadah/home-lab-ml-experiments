@@ -1,24 +1,20 @@
-"""KServe custom predictor speaking the Open Inference Protocol (V2).
+"""KServe custom predictor, Open Inference Protocol (V2) — one container, two tasks.
 
-Why custom instead of a built-in runtime: the model is a calibrated sklearn pipeline whose
-fitted preprocessor must be byte-identical between training and serving, and the response has
-to carry a **probability (PD)**, a decision at a cost-derived threshold, and optionally reason
-codes. `mlserver`/`kserve-sklearnserver` would return a bare class label and re-implement the
-decision rule in a second place.
+The bundle declares its own task, so serving is a dispatch rather than a second deployment:
+
+* `task = "binary"`        calibrated PD + accept/reject at a cost-derived threshold (+ SHAP)
+* `task = "segmentation"`  discovered segment + documented risk index + drivers + atypical flag
+
+Why custom instead of a built-in runtime: the fitted transform must be byte-identical to
+training, and the response has to carry more than a class label — a PD or a segment plus a risk
+band. `mlserver`/`kserve-sklearnserver` would push the decision rule into a second place to drift.
 
 Endpoints
 ---------
 GET  /v2/health/{live,ready}
 GET  /v2/models/{name}
-POST /v2/models/{name}/infer      \  V2, one JSON object per row, datatype BYTES
-                                   /
-POST /predict                     convenience for curl/humans: {"instances":[{...}]}
-
-Response per row::
-
-    {"pd": 0.183, "decision": "review", "threshold": 0.212, "reasons": [...]}
-
-`reasons` is only populated when EXPLAIN=1 and the batch is small; SHAP per row is not free.
+POST /v2/models/{name}/infer      V2, one JSON object per row, datatype BYTES
+POST /predict                     convenience: {"instances":[{...}]}
 """
 from __future__ import annotations
 
@@ -28,6 +24,7 @@ import os
 from pathlib import Path
 
 import joblib
+import numpy as np
 import pandas as pd
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
@@ -75,36 +72,17 @@ def load() -> None:
         found = sorted(p.name for p in MODEL_DIR.glob("*")) if MODEL_DIR.exists() else []
         raise RuntimeError(f"no model_bundle.joblib in {MODEL_DIR}; found {found}")
 
-    bundle = joblib.load(bundle_path)
-    STATE.update(bundle)
-    STATE["features"] = list(bundle["input_features"])
-    STATE["threshold"] = float(bundle["threshold"])
-    log.info("loaded: dataset=%s target=%s features=%d threshold=%.4f",
-             bundle.get("dataset"), bundle.get("target"), len(STATE["features"]),
-             STATE["threshold"])
+    STATE.clear()
+    STATE.update(joblib.load(bundle_path))
+    STATE["task"] = STATE.get("task", "binary")
+    STATE["features"] = list(STATE.get("input_features") or STATE.get("features") or [])
+    STATE["raw_features"] = list(STATE.get("raw_features") or STATE["features"])
+    log.info("loaded: task=%s dataset=%s inputs=%d",
+             STATE["task"], STATE.get("dataset"), len(STATE["raw_features"]))
 
 
-def _coerce(row: dict) -> dict:
-    """Cast to the training dtype where it is unambiguous, so a JSON int for a float column
-    and a numeric string both land in the same place."""
-    out = {}
-    for col in STATE["features"]:
-        value = row[col]
-        dtype = STATE["input_dtypes"].get(col, "")
-        if value is None:
-            out[col] = None
-        elif "datetime" in dtype:
-            out[col] = pd.to_datetime(value)
-        elif value == "":
-            out[col] = None
-        else:
-            out[col] = value
-    return out
-
-
-def _reasons(frame: pd.DataFrame) -> list[list[dict]] | None:
-    if not EXPLAIN or len(frame) > MAX_EXPLAIN_ROWS:
-        return None
+# --------------------------------------------------------------------------- binary
+def _shap_reasons(frame: pd.DataFrame):
     try:
         import shap
 
@@ -116,42 +94,56 @@ def _reasons(frame: pd.DataFrame) -> list[list[dict]] | None:
         values = shap.TreeExplainer(clf).shap_values(Xt)
         if isinstance(values, list):
             values = values[1]
-        out = []
-        for row_values in values:
-            order = row_values.argsort()[-5:][::-1]      # most risk-increasing first
-            out.append([{"feature": names[i], "shap": round(float(row_values[i]), 5)}
-                        for i in order])
-        return out
+        return [[{"feature": names[i], "shap": round(float(row[i]), 5)}
+                 for i in row.argsort()[-5:][::-1]] for row in values]
     except Exception as exc:  # noqa: BLE001 — explanations are optional, decisions are not
         log.warning("reason codes unavailable: %s", exc)
         return None
 
 
-def _predict(rows: list[dict]) -> list[dict]:
+def _predict_binary(rows: list[dict]) -> list[dict]:
     missing = sorted({f for row in rows for f in STATE["features"] if f not in row})
     if missing:
         # Reject rather than impute: a caller that omits a feature has a bug, and silently
-        # imputing it produces a confident, wrong PD.
-        raise HTTPException(status_code=400,
-                            detail=f"missing required feature(s): {missing}")
-    frame = pd.DataFrame([_coerce(row) for row in rows])[STATE["features"]]
+        # imputing it produces a confident, wrong score.
+        raise HTTPException(status_code=400, detail=f"missing required feature(s): {missing}")
+
+    frame = pd.DataFrame([{c: row[c] for c in STATE["features"]} for row in rows])
     pd_values = STATE["model"].predict_proba(frame)[:, 1]
-    reasons = _reasons(frame)
+    threshold = float(STATE["threshold"])
+    reasons = _shap_reasons(frame) if EXPLAIN and len(frame) <= MAX_EXPLAIN_ROWS else None
 
     out = []
     for i, p in enumerate(pd_values):
-        item = {
-            "pd": float(p),
-            "decision": "reject" if p >= STATE["threshold"] else "accept",
-            "threshold": STATE["threshold"],
-        }
+        item = {"pd": float(p), "decision": "reject" if p >= threshold else "accept",
+                "threshold": threshold}
         if reasons is not None:
             item["reasons"] = reasons[i]
         out.append(item)
     return out
 
 
-app = FastAPI(title="borrower-default-predictor", version="1.0")
+# --------------------------------------------------------------------------- segmentation
+def _predict_segment(rows: list[dict]) -> list[dict]:
+    raw_features = STATE["raw_features"]
+    missing = sorted({f for row in rows for f in raw_features if f not in row})
+    if missing:
+        raise HTTPException(status_code=400, detail=f"missing required feature(s): {missing}")
+
+    from . import segment as seg
+
+    raw = pd.DataFrame([{c: row[c] for c in raw_features} for row in rows])
+    return seg.score_rows(STATE, raw)
+
+
+def _dispatch(rows: list[dict]) -> list[dict]:
+    if STATE.get("task") == "segmentation":
+        return _predict_segment(rows)
+    return _predict_binary(rows)
+
+
+# --------------------------------------------------------------------------- app
+app = FastAPI(title="borrower-risk-predictor", version="2.0")
 
 
 @app.on_event("startup")
@@ -170,7 +162,7 @@ def metadata(name: str):
     return {
         "name": name,
         "versions": ["1"],
-        "platform": "sklearn-lightgbm-calibrated",
+        "platform": f"sklearn-{STATE.get('task', 'binary')}",
         "inputs": [{"name": "rows", "datatype": "BYTES", "shape": [-1]}],
         "outputs": [{"name": "predictions", "datatype": "BYTES", "shape": [-1]}],
     }
@@ -189,7 +181,7 @@ async def infer(name: str, request: Request):
         raise HTTPException(
             status_code=400,
             detail=f"each data element must be a JSON object string: {exc}") from exc
-    preds = _predict(rows)
+    preds = _dispatch(rows)
     return {
         "model_name": name,
         "id": body.get("id", ""),
@@ -204,7 +196,8 @@ async def predict(request: Request):
     rows = body.get("instances")
     if not isinstance(rows, list) or not rows:
         raise HTTPException(status_code=400, detail='expected {"instances": [ {...} ]}')
-    return {"predictions": _predict(rows), "model": STATE.get("dataset")}
+    return {"predictions": _dispatch(rows), "task": STATE.get("task"),
+            "model": STATE.get("dataset")}
 
 
 if __name__ == "__main__":

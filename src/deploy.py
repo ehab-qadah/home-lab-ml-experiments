@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 TEMPLATE = Path(__file__).resolve().parent.parent / "k8s" / "inferenceservice.yaml"
-SERVICE_NAME = "borrower-default-risk"
+DEFAULT_NAME = "borrower-risk-segments"
 
 
 def _read_s3_credentials(s3_json_host_path: str) -> tuple[str, str]:
@@ -43,23 +43,24 @@ def _kubectl(args: list[str], ssh_target: str, ssh_key: str, stdin: str | None =
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="deploy the borrower-default predictor to KServe")
+    ap = argparse.ArgumentParser(description="deploy the borrower risk predictor to KServe")
     ap.add_argument("--run-id", required=True, help="MLflow run id whose bundle to serve")
+    ap.add_argument("--name", default=DEFAULT_NAME, help="InferenceService name")
     ap.add_argument("--image", default="shuqba/borrower-default:latest")
     ap.add_argument("--namespace", default="ml-serving")
     ap.add_argument("--bucket", default="models")
     ap.add_argument("--s3-endpoint", default="http://192.168.10.18:8333")
     ap.add_argument("--s3-json", default="/mnt/cache/ml/seaweedfs/s3.json")
     ap.add_argument("--ssh-target", default="ehab@192.168.10.121")
-    ap.add_argument("--ssh-key", default="/opt/data/cache/scratch/ml_node_key")
+    ap.add_argument("--ssh-key", default="/opt/data/.ssh/ml_node_key")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
 
     manifest = (TEMPLATE.read_text()
-                .replace("__NAME__", SERVICE_NAME)
+                .replace("__NAME__", args.name)
                 .replace("__NAMESPACE__", args.namespace)
                 .replace("__IMAGE__", args.image)
-                .replace("__MODEL_S3_URI__", f"s3://{args.bucket}/{SERVICE_NAME}/{args.run_id}")
+                .replace("__MODEL_S3_URI__", f"s3://{args.bucket}/{args.name}/{args.run_id}")
                 .replace("__S3_ENDPOINT__", args.s3_endpoint))
 
     if args.dry_run:
@@ -84,11 +85,11 @@ def main(argv: list[str] | None = None) -> int:
     out = _kubectl(["apply", "-f", "-"], args.ssh_target, args.ssh_key, stdin=manifest)
     print("[deploy]", out.strip().replace("\n", " "))
 
-    _kubectl(["wait", "--for=condition=Ready", f"inferenceservice/{SERVICE_NAME}",
+    _kubectl(["wait", "--for=condition=Ready", f"inferenceservice/{args.name}",
               "-n", args.namespace, "--timeout=420s"], args.ssh_target, args.ssh_key,
              timeout=460)
-    print(f"[deploy] {SERVICE_NAME} is Ready in {args.namespace}")
-    url = _kubectl(["get", "inferenceservice", SERVICE_NAME, "-n", args.namespace,
+    print(f"[deploy] {args.name} is Ready in {args.namespace}")
+    url = _kubectl(["get", "inferenceservice", args.name, "-n", args.namespace,
                     "-o", "jsonpath={.status.url}"], args.ssh_target, args.ssh_key, timeout=120)
     print(f"[deploy] url={url.strip() or '(none reported)'}")
     return 0

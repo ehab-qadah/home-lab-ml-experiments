@@ -139,13 +139,16 @@ def save_bundle(bundle: dict, directory: Path) -> Path:
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / BUNDLE_FILE
     joblib.dump(bundle, path)
+    features = bundle.get("input_features") or bundle.get("features", [])
     (directory / "schema.json").write_text(json.dumps({
-        "input_features": bundle["input_features"],
-        "input_dtypes": bundle["input_dtypes"],
-        "threshold": bundle["threshold"],
-        "target": bundle["target"],
-        "metrics": bundle["metrics"],
-    }, indent=2))
+        "task": bundle.get("task", "binary"),
+        "input_features": features,
+        "input_dtypes": bundle.get("input_dtypes", {}),
+        "threshold": bundle.get("threshold"),
+        "target": bundle.get("target"),
+        "metrics": bundle.get("metrics", {}),
+        "selection": bundle.get("selection", {}),
+    }, indent=2, default=str))
     return path
 
 
