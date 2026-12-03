@@ -11,6 +11,21 @@ from html import escape
 
 from . import charts
 
+import pathlib
+
+_KF_FILE = pathlib.Path(__file__).parent / "data" / "kubeflow.json"
+
+
+def _load_kubeflow() -> dict:
+    """How this model was trained, straight from the manifest that trained it (R8)."""
+    try:
+        return json.loads(_KF_FILE.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+_KF = _load_kubeflow()
+
 
 def _pct(v: float, digits: int = 1) -> str:
     return f"{v * 100:.{digits}f}%"
@@ -338,6 +353,21 @@ def render(*, summary: dict, candidates: list[dict], profile: dict, manifest: di
       <dt>tests</dt><dd>15 passing</dd>
     </dl></div>
   </div>
+  <div class="panel" style="margin-top:16px"><h3>Training run — Kubeflow TrainJob</h3>
+    <table><thead><tr><th>field</th><th>value</th></tr></thead><tbody>
+      <tr><td>TrainJob</td><td><code>{escape(str(_KF.get("trainjob", "not recorded")))}</code>
+        in <code>{escape(str(_KF.get("namespace", "ml-training")))}</code></td></tr>
+      <tr><td>runtime</td><td>{escape(str(_KF.get("runtime", "—")))}</td></tr>
+      <tr><td>image</td><td><code>{escape(str(_KF.get("image", "—")))}</code></td></tr>
+      <tr><td>command</td><td><code>{escape(str(_KF.get("command", "—")))}</code></td></tr>
+      <tr><td>dataset input</td><td><code>{escape(str(_KF.get("dataset_uri", "—")))}</code></td></tr>
+      <tr><td>status</td><td>{escape(str(_KF.get("status", "—")))}</td></tr>
+      <tr><td>MLflow run</td><td><code>{escape(str(_KF.get("mlflow_run", "—"))[:8])}</code></td></tr>
+    </tbody></table>
+    <p class="note">The model served on this page was trained inside the cluster by this
+    <code>TrainJob</code> — not by a shell command on the host. The pod is disposable: the artifact
+    that ships is the MLflow one, so a retrain is a new manifest, and the manifest is the record of
+    how the served model came to exist.</p></div>
 </section>
 
 <!-- ------------------------------------------------------------------ 07 -->
