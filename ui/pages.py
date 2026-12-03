@@ -73,6 +73,24 @@ def _card(name: str, slug: str, info: dict) -> str:
             f"<dl>{''.join(rows)}</dl></div>")
 
 
+def _kf_rows(models: dict) -> str:
+    """One row per model: how it was actually trained (R8 — Kubeflow, not a host shell)."""
+    out = []
+    for slug in ("income-forecast", "pd-loan", "credit-score"):
+        kf = ((models.get(slug) or {}).get("kubeflow") or {})
+        if not kf:
+            continue
+        when = str(kf.get("submitted", ""))[:16].replace("T", " ")
+        out.append(
+            f"<tr><td><b>{escape(slug)}</b></td>"
+            f"<td><code>{escape(str(kf.get('trainjob', '')))}</code></td>"
+            f"<td><code>{escape(str(kf.get('image', '')))}</code></td>"
+            f"<td>{escape(str(kf.get('runtime', '')))}</td>"
+            f"<td>{escape(str(kf.get('status', '')))}</td>"
+            f"<td>{escape(when)}</td></tr>"
+        )
+    return "".join(out)
+
 def _metric_rows(model: str, metrics: dict) -> str:
     out = []
     for key, val in metrics.items():
@@ -208,6 +226,16 @@ is <code>loan.status</code> ∈ {{B, D}} — a real observed outcome, so no LLM 
       "run": str(sc.get("run_id", ""))[:8], "pdo": 40,
       "anchor": "median customer at 500", "bands": "A/B/C/D by quantile"})}
 </div>
+
+<div class="panel" style="margin-top:14px"><h3>Training runs — Kubeflow TrainJob</h3>
+<table><thead><tr><th>model</th><th>TrainJob</th><th>image</th><th>runtime</th><th>status</th><th>submitted (UTC)</th></tr></thead>
+<tbody>{_kf_rows(models)}</tbody></table>
+<p class="note">Each model above was trained <b>inside the cluster</b> by a Kubeflow <code>TrainJob</code>
+in namespace <code>ml-training</code> — never by a shell command on the host. The job pulls the cleaned
+dataset from <code>s3://datasets/berka/clean/</code>, fits, and logs to MLflow; the pod is disposable,
+so the model that ships is the MLflow artifact, and a retrain is a new manifest rather than a
+remembered command line. <code>credit-score</code> additionally pins the PD run it scores
+(<code>PD_MODEL_URI</code>), recorded as a <code>lineage</code> artifact on its run.</p></div>
 </section>
 
 <section id="metrics"><div class="sec-head"><span class="sec-num">05</span><h2>How each model is judged</h2></div>
@@ -230,6 +258,9 @@ and each carries why it was chosen. A number without a reason is not reported.</
 <section id="stack"><div class="sec-head"><span class="sec-num">06</span><h2>Server ML stack</h2></div>
 <div class="panel"><table><thead><tr><th>resource</th><th>link</th><th>notes</th></tr></thead><tbody>
 <tr><td>MLflow</td><td><a href="{escape(mlflow)}">{escape(mlflow)}</a></td><td>runs: income-forecast, pd-loan, credit-score</td></tr>
+<tr><td>Kubeflow Trainer</td><td><code>ml-training</code> namespace, k3s in <code>ml-node</code></td><td>every model above is trained by a <code>TrainJob</code>; logs are per-JobSet</td></tr>
+<tr><td>KServe</td><td><code>&lt;name&gt;-ml-serving.kserve.shuqba.co</code></td><td>serving; this page calls the three InferenceServices through the Envoy gateway</td></tr>
+<tr><td>SeaweedFS S3</td><td><code>s3://datasets/berka/clean/</code>, <code>s3://models/</code></td><td>dataset inputs for the training jobs and bundles</td></tr>
 <tr><td>Jupyter</td><td><a href="https://jupyter.shuqba.co">jupyter.shuqba.co</a></td><td>tokenless, Pocket ID gate</td></tr>
 <tr><td>KServe endpoints</td><td><code>income-forecast{suffix}</code><br><code>pd-loan{suffix}</code><br><code>credit-score{suffix}</code></td><td>Standard mode, Envoy Gateway</td></tr>
 <tr><td>Model bundles</td><td><code>s3://models/income-forecast/&lt;run_id&gt;/</code><br><code>s3://models/pd-loan/&lt;run_id&gt;/</code><br><code>s3://models/credit-score/&lt;run_id&gt;/</code></td><td>SeaweedFS, fetched at pod startup</td></tr>
