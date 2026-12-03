@@ -1,0 +1,48 @@
+{
+  "dataset": "transactions-fraud",
+  "ref": "computingvictor/transactions-fraud-datasets",
+  "pulled_at": "2026-12-03T13:06:44+00:00",
+  "target": null,
+  "files": {
+    "cards_data.csv": {
+      "sha256": "894f52fbe1a2d4ea71c98256d51ea95ed5d1b9fb5348c0ccacca4fc6af633cd0",
+      "bytes": 509860
+    },
+    "mcc_codes.json": {
+      "sha256": "ebe6c6869188b1af6cf4c8a904d4b59a6863b4fd7a63424d945d6789e122df1c",
+      "bytes": 4716
+    },
+    "raw/cards_data.csv": {
+      "sha256": "894f52fbe1a2d4ea71c98256d51ea95ed5d1b9fb5348c0ccacca4fc6af633cd0",
+      "bytes": 509860
+    },
+    "raw/mcc_codes.json": {
+      "sha256": "ebe6c6869188b1af6cf4c8a904d4b59a6863b4fd7a63424d945d6789e122df1c",
+      "bytes": 4716
+    },
+    "raw/train_fraud_labels.json": {
+      "sha256": "7f66b38200764f0c5658127f6fe8077fa2e520d1b93570548ce2347d685da1c8",
+      "bytes": 159083088
+    },
+    "raw/transactions_data.csv": {
+      "sha256": "26a5365ffa3423b41080989afcbeaa7f838d2cb504c21c6bf13471b2c13872d6",
+      "bytes": 1258531040
+    },
+    "raw/users_data.csv": {
+      "sha256": "5d0e5f5a1bc49ade9bd2d2de2ad98b9fba78e79d3d777895074af48decef02b6",
+      "bytes": 164831
+    },
+    "train_fraud_labels.json": {
+      "sha256": "7f66b38200764f0c5658127f6fe8077fa2e520d1b93570548ce2347d685da1c8",
+      "bytes": 159083088
+    },
+    "transactions_data.csv": {
+      "sha256": "26a5365ffa3423b41080989afcbeaa7f838d2cb504c21c6bf13471b2c13872d6",
+      "bytes": 1258531040
+    },
+    "users_data.csv": {
+      "sha256": "5d0e5f5a1bc49ade9bd2d2de2ad98b9fba78e79d3d777895074af48decef02b6",
+      "bytes": 164831
+    }
+  }
+}

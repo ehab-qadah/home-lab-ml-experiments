@@ -1,0 +1,42 @@
+{
+ "decision-policy": {
+  "trainjob": "txf-decision-policy-v6",
+  "namespace": "ml-training",
+  "runtime": "torch-distributed",
+  "image": "shuqba/transactions-fraud:20261203f",
+  "submitted": "2026-12-03T13:57:02Z",
+  "status": "Running"
+ },
+ "expense-forecast": {
+  "trainjob": "txf-expense-forecast-v4",
+  "namespace": "ml-training",
+  "runtime": "torch-distributed",
+  "image": "shuqba/transactions-fraud:20261203d",
+  "submitted": "2026-12-03T13:48:51Z",
+  "status": "Complete"
+ },
+ "fraud-deep": {
+  "trainjob": "txf-fraud-deep-v4",
+  "namespace": "ml-training",
+  "runtime": "torch-distributed",
+  "image": "shuqba/transactions-fraud:20261203d",
+  "submitted": "2026-12-03T13:48:51Z",
+  "status": "Complete"
+ },
+ "health-index": {
+  "trainjob": "txf-health-index-v4",
+  "namespace": "ml-training",
+  "runtime": "torch-distributed",
+  "image": "shuqba/transactions-fraud:20261203d",
+  "submitted": "2026-12-03T13:48:51Z",
+  "status": "Complete"
+ },
+ "segmentation": {
+  "trainjob": "txf-segmentation-v4",
+  "namespace": "ml-training",
+  "runtime": "torch-distributed",
+  "image": "shuqba/transactions-fraud:20261203d",
+  "submitted": "2026-12-03T13:48:52Z",
+  "status": "Complete"
+ }
+}

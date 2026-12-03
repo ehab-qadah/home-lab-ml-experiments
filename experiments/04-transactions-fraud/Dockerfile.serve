@@ -1,0 +1,17 @@
+# Serving image: the same scientific stack as training (a version skew between the image that fitted
+# and the image that scores is a silent behaviour change), plus the one generic predictor.
+# Bundles are baked in per model slug — a retrain means a new tag, which is deliberate: the tag in the
+# InferenceService then names exactly which artefacts are live.
+FROM shuqba/transactions-fraud:20261203b
+RUN pip install --no-cache-dir "fastapi==0.115.0" "uvicorn[standard]==0.30.6" 2>&1 | tail -2
+WORKDIR /app
+COPY serving/predictor.py /app/predictor.py
+# one directory per model, each holding bundle.joblib
+COPY models/fraud-deep/artifacts/fraud_deep.joblib /models/fraud-deep/bundle.joblib
+COPY models/decision-policy/artifacts/decision_policy.joblib /models/decision-policy/bundle.joblib
+COPY models/segmentation/artifacts/segmentation.joblib /models/segmentation/bundle.joblib
+COPY models/health-index/artifacts/health_index.joblib /models/health-index/bundle.joblib
+COPY models/expense-forecast/artifacts/expense_forecast.joblib /models/expense-forecast/bundle.joblib
+ENV MODEL_DIR=/models PYTHONUNBUFFERED=1
+EXPOSE 8080
+CMD ["uvicorn", "predictor:app", "--host", "0.0.0.0", "--port", "8080"]

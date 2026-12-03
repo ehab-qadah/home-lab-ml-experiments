@@ -1,0 +1,31 @@
+datasets/*/raw/
+datasets/*/clean.parquet
+datasets/*/profile.json
+!datasets/MANIFEST.json
+artifacts/
+ui/static/figures/*.png
+ui/data/models/*.json
+__pycache__/
+*.pyc
+.pytest_cache/
+*.joblib
+
+# R7 — credentials never enter this repo. The OpenRouter key is read from the environment
+# (--env-file), never from a file in here.
+.env
+.env.*
+*token*
+access_token
+kaggle.json
+*.pem
+*.key
+secrets/
+
+# dataset and model bytes never enter git (nested paths — a bare pattern misses them)
+datasets/**/*.csv
+datasets/**/*.parquet
+datasets/**/*.json
+datasets/*/MANIFEST.json
+datasets*/MANIFEST.json
+!datasets/**/MANIFEST.json
+models/**/artifacts/
