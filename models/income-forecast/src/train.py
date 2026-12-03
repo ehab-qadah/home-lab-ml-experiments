@@ -15,6 +15,7 @@ Design, and why:
 """
 from __future__ import annotations
 
+import os
 import json
 import pathlib
 
@@ -71,6 +72,7 @@ def main() -> int:
     preds: dict[str, np.ndarray] = {}
     baseline: dict[str, np.ndarray] = {}
 
+    mlflow.set_experiment(os.environ.get("MLFLOW_EXPERIMENT", "berka-credit"))
     with mlflow.start_run(run_name=f"{MODEL_SLUG}-lgbm") as run:
         mlflow.log_params({
             "model": "lightgbm-multioutput", "features": len(feats),

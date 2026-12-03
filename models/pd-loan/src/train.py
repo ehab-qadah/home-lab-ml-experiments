@@ -15,6 +15,7 @@ Leakage controls that decide whether the number is usable:
 """
 from __future__ import annotations
 
+import os
 import json
 import pathlib
 
@@ -143,6 +144,7 @@ def main() -> int:
                  "threshold": thr, "metrics": m_oof, "lgbm": cfg["lgbm"]},
                 out_dir / "pd.joblib")
 
+    mlflow.set_experiment(os.environ.get("MLFLOW_EXPERIMENT", "berka-credit"))
     with mlflow.start_run(run_name=f"{MODEL_SLUG}-lgbm") as run:
         mlflow.log_params({"model": "lightgbm-isotonic", "n": len(df),
                            "features": len(num + cat), "cost_fn": COST_FN, "cost_fp": COST_FP,

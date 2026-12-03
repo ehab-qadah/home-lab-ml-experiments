@@ -19,6 +19,7 @@ This is **not** a regulated or bureau-calibrated score. It ranks within this dat
 """
 from __future__ import annotations
 
+import os
 import json
 import pathlib
 
@@ -110,6 +111,7 @@ def main() -> int:
                  "band_cuts": cuts},
                 out_dir / "score.joblib")
 
+    mlflow.set_experiment(os.environ.get("MLFLOW_EXPERIMENT", "berka-credit"))
     with mlflow.start_run(run_name=f"{MODEL_SLUG}-pdo") as run:
         mlflow.log_params({"mapping": "PDO log-odds", "pdo": PDO,
                            "base_score": BASE_SCORE_AT_BASE_RATE,
