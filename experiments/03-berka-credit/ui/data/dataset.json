@@ -1,0 +1,183 @@
+{
+  "tables": {
+    "account": {
+      "rows": 4500,
+      "cols": [
+        "account_id",
+        "district_id",
+        "frequency",
+        "date"
+      ],
+      "missing": {}
+    },
+    "card": {
+      "rows": 892,
+      "cols": [
+        "card_id",
+        "disp_id",
+        "type",
+        "issued"
+      ],
+      "missing": {}
+    },
+    "client": {
+      "rows": 5369,
+      "cols": [
+        "client_id",
+        "birth_number",
+        "district_id"
+      ],
+      "missing": {}
+    },
+    "disp": {
+      "rows": 5369,
+      "cols": [
+        "disp_id",
+        "client_id",
+        "account_id",
+        "type"
+      ],
+      "missing": {}
+    },
+    "district": {
+      "rows": 77,
+      "cols": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "A6",
+        "A7",
+        "A8",
+        "A9",
+        "A10",
+        "A11",
+        "A12",
+        "A13",
+        "A14",
+        "A15",
+        "A16"
+      ],
+      "missing": {}
+    },
+    "loan": {
+      "rows": 682,
+      "cols": [
+        "loan_id",
+        "account_id",
+        "date",
+        "amount",
+        "duration",
+        "payments",
+        "status"
+      ],
+      "missing": {}
+    },
+    "order": {
+      "rows": 6471,
+      "cols": [
+        "order_id",
+        "account_id",
+        "bank_to",
+        "account_to",
+        "amount",
+        "k_symbol"
+      ],
+      "missing": {}
+    },
+    "trans": {
+      "rows": 1056320,
+      "cols": [
+        "trans_id",
+        "account_id",
+        "date",
+        "type",
+        "operation",
+        "amount",
+        "balance",
+        "k_symbol",
+        "bank",
+        "account"
+      ],
+      "missing": {
+        "operation": 183114,
+        "k_symbol": 481881,
+        "bank": 782812,
+        "account": 760931
+      }
+    }
+  },
+  "files": {
+    "account.csv": {
+      "sha256": "58d7f50abd72e9b1a5568346f74bb54cd71224ee1db9f09a27d7cac563f38cc6",
+      "bytes": 155356
+    },
+    "card.csv": {
+      "sha256": "fc669bde6adf6457d87421c0bfb218e9c384a7032c6accd348d207a405e72109",
+      "bytes": 31588
+    },
+    "client.csv": {
+      "sha256": "e435c6b92d246f4f0dfd5e2827469d745c06238714c32b3ffb415eebe794e1a7",
+      "bytes": 94820
+    },
+    "disp.csv": {
+      "sha256": "ebd801f77b6d322e8ebc08e52f188e7c8fca539325f85f57f8c73434da9d32d8",
+      "bytes": 129716
+    },
+    "district.csv": {
+      "sha256": "7f03cf3b9b82f0fdcc3abdf6cc716f145db8e9875c68e2d2e2f7151e9ecf4df3",
+      "bytes": 6574
+    },
+    "loan.csv": {
+      "sha256": "68535f609a254aa7a3f03dd8e27dcb822b532df12a0d6046f0666b8dc0b8ae8e",
+      "bytes": 27037
+    },
+    "order.csv": {
+      "sha256": "035930fa6acd2ca42a935e654b21e1bb260248f49b6dc6e7de6351b7c4d56d02",
+      "bytes": 273800
+    },
+    "trans.csv": {
+      "sha256": "75ab2f39df9d79d79c5c900de90ddd28248b689f214598ac9fa2ff0f574a70d2",
+      "bytes": 69406578
+    }
+  },
+  "separator": {
+    "account": ";",
+    "card": ";",
+    "client": ";",
+    "disp": ";",
+    "district": ";",
+    "loan": ";",
+    "order": ";",
+    "trans": ";"
+  },
+  "loan_status": {
+    "C": 403,
+    "A": 203,
+    "D": 45,
+    "B": 31
+  },
+  "trans_range": [
+    "1993-01-01",
+    "1998-12-31"
+  ],
+  "clean": {
+    "rules": {
+      "panel income missing months -> 0": 269,
+      "panel spending missing months -> 0": 269,
+      "panel surplus missing months -> 0": 269,
+      "panel n_income missing months -> 0": 269,
+      "panel n_spend missing months -> 0": 269,
+      "panel rows dropped (lags or 3-month horizon unavailable)": 27000
+    },
+    "rows": {
+      "trans_used": 1056320,
+      "monthly_panel": 158326,
+      "loans": 682,
+      "loan_rows_without_history": 0,
+      "loans_final": 682,
+      "accounts_snapshot": 4500
+    }
+  }
+}

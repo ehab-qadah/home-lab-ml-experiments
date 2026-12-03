@@ -1,0 +1,60 @@
+{
+  "model_slug": "credit-score",
+  "task": "score",
+  "dataset": "berka",
+  "run_id": "5f1c1768384642f68c2ac904b1b5d4f7",
+  "scale": [
+    1,
+    1000
+  ],
+  "pdo": 40.0,
+  "base_score": 500.0,
+  "base_rate": 0.11143695014662756,
+  "factor": 57.70780163555854,
+  "offset": 343.60276795823904,
+  "bands": {
+    "A": "best 20%",
+    "B": "20-50%",
+    "C": "50-80%",
+    "D": "worst 20%"
+  },
+  "band_cuts": {
+    "A_min": 548.191555504071,
+    "B_min": 500.0,
+    "C_min": 436.47989175373357
+  },
+  "band_counts": {
+    "A": 156,
+    "B": 203,
+    "C": 187,
+    "D": 136
+  },
+  "band_default_rates": {
+    "A": {
+      "n": 156,
+      "default_rate": 0.0
+    },
+    "B": {
+      "n": 203,
+      "default_rate": 0.0
+    },
+    "C": {
+      "n": 187,
+      "default_rate": 0.0
+    },
+    "D": {
+      "n": 136,
+      "default_rate": 0.5588235294117647
+    }
+  },
+  "metrics": {
+    "spearman_vs_pd": -1.0,
+    "monotone_in_pd": true
+  },
+  "derived_from": {
+    "model": "pd-loan",
+    "run_id": null
+  },
+  "caveat": "A PDO mapping of this dataset's PD, not a bureau or regulated score. Higher is better; 40 points halves the bad odds.",
+  "trained_at": "2026-12-03T09:30:12+00:00Z"
+}

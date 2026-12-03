@@ -1,0 +1,8 @@
+# Training image (R8): the serving image lacks a parquet engine and an MLflow client, so training
+# cannot simply reuse it. Kept separate so shipping a model does not pull 200 MB of training deps.
+FROM shuqba/berka-models:latest
+RUN pip install --no-cache-dir boto3 pyarrow "mlflow==3.18.*" 2>&1 | tail -2
+WORKDIR /app
+COPY models /app/models
+COPY data_prep /app/data_prep
+ENV PYTHONUNBUFFERED=1

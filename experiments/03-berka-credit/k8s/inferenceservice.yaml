@@ -1,0 +1,40 @@
+# InferenceService template — one per model. __NAME__ is the model slug.
+# Standard mode: no Knative, no scale-to-zero; the pod stays up (minReplicas 1).
+apiVersion: serving.kserve.io/v1beta1
+kind: InferenceService
+metadata:
+  name: __NAME__
+  namespace: ml-serving
+  annotations:
+    serving.kserve.io/deploymentMode: Standard
+spec:
+  predictor:
+    minReplicas: 1
+    maxReplicas: 1
+    containers:
+      - name: kserve-container
+        image: __IMAGE__
+        imagePullPolicy: IfNotPresent
+        command: ["python", "-m", "serving.app"]
+        ports:
+          - containerPort: 8080
+            protocol: TCP
+        env:
+          - name: MODEL_SLUG
+            value: __NAME__
+          # bundle is baked into the image; switching a model to S3 is just this variable
+          - name: BUNDLE
+            value: /app/models/__NAME__/bundle.joblib
+        resources:
+          requests: {cpu: 200m, memory: 512Mi}
+          limits: {cpu: "2", memory: 2Gi}
+        # lightgbm + shap import time counts against the probe
+        readinessProbe:
+          httpGet: {path: /v2/health/ready, port: 8080}
+          initialDelaySeconds: 15
+          periodSeconds: 5
+          failureThreshold: 12
+        livenessProbe:
+          httpGet: {path: /v2/health/live, port: 8080}
+          initialDelaySeconds: 40
+          periodSeconds: 20

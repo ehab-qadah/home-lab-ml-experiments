@@ -1,0 +1,10 @@
+{
+  "pdo": 40,
+  "base_score": 500,
+  "bands": [
+    {"name": "A", "min": 800, "max": 1000, "meaning": "low risk"},
+    {"name": "B", "min": 700, "max": 799, "meaning": "moderate"},
+    {"name": "C", "min": 600, "max": 699, "meaning": "elevated"},
+    {"name": "D", "min": 1, "max": 599, "meaning": "high"}
+  ]
+}
