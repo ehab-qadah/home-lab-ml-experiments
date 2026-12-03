@@ -40,3 +40,4 @@ experiments/02-borrower-default-risk/
 # OS / editor
 .DS_Store
 *.swp
+experiments/03-berka-credit/

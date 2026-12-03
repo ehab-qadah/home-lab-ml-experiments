@@ -44,3 +44,4 @@ sha256 of every raw file so a run traces back to exact bytes.
 
 The platform itself — MLflow, S3, Jupyter, k3s, KServe, Trainer — lives in
 `Herms_work_repo/ml-platform` and is documented in `/opt/data/docs/shuqba-full-setup.md` (§4.9e–4.9i).
+| 03 | [`03-berka-credit`](experiments/03-berka-credit) | classification on `berka` — scaffolded; runbook in its README. |

@@ -1,0 +1,36 @@
+# Training run for 01-bank-marketing-nn (R8 — training happens in the cluster, never `docker run`).
+#
+#   kubectl apply -f k8s/trainjob-bank-marketing.yaml
+#   kubectl get trainjob bank-marketing-nn -n ml-training -w
+#
+# A TrainJob is immutable: to retrain, change the image tag AND bump the metadata name.
+apiVersion: trainer.kubeflow.org/v1alpha1
+kind: TrainJob
+metadata:
+  name: bank-marketing-nn
+  namespace: ml-training
+  labels: {app: bank-marketing, model: bank-marketing}
+spec:
+  runtimeRef:
+    apiGroup: trainer.kubeflow.org
+    kind: ClusterTrainingRuntime
+    name: torch-distributed          # vessel only; the command below is the recipe
+  suspend: false
+  trainer:
+    image: shuqba/bank-marketing:20261203
+    command:
+      - sh
+      - -c
+      - cd /app && python -m src.fetch_data && python -m src.train --config configs/bank-marketing.yaml
+    env:
+      - {name: MLFLOW_TRACKING_URI, value: "http://192.168.10.18:5000"}
+      - {name: MLFLOW_EXPERIMENT, value: "bank-marketing"}
+      - {name: DATA_S3_URI, value: "s3://datasets/bank-marketing/raw/"}
+      - {name: MLFLOW_S3_ENDPOINT_URL, value: "http://192.168.10.18:8333"}
+      - {name: AWS_ACCESS_KEY_ID, valueFrom: {secretKeyRef: {name: ml-s3-creds, key: access_key}}}
+      - {name: AWS_SECRET_ACCESS_KEY, valueFrom: {secretKeyRef: {name: ml-s3-creds, key: secret_key}}}
+      - {name: PYTHONUNBUFFERED, value: "1"}
+    numNodes: 1
+    resourcesPerNode:
+      requests: {cpu: "2", memory: 4Gi}
+      limits: {cpu: "6", memory: 8Gi}
