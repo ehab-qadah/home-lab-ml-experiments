@@ -35,10 +35,7 @@ artifacts/
 
 # Self-contained experiment repos (own .git). Tracked in their own history, not here —
 # see experiments/02-borrower-default-risk/.git and the index table in README.md.
-experiments/02-borrower-default-risk/
 
 # OS / editor
 .DS_Store
 *.swp
-experiments/03-berka-credit/
-experiments/04-transactions-fraud/
