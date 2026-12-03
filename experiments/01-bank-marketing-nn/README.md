@@ -169,3 +169,29 @@ tests/         fast invariants (determinism, leaky-column exclusion, TorchScript
 - **CPU-only training is fine here**: ~22k rows × ~50 features trains in seconds per epoch,
   and the GPU story on this box is a dead card plus an x1 slot (runbook §4.9g). Nothing in
   this pipeline needs CUDA, which is why the image installs CPU wheels.
+
+## UI — https://bank-marketing.shuqba.co
+
+Tailnet-only, Pocket ID gate (oauth2-proxy), same contract as the other experiments (R3/R5/R6/R8):
+
+| section | content |
+|---|---|
+| 01 score | form over the 15 served features, posted to the **live KServe endpoint** (never a local copy) |
+| 02 dataset | shapes, base rate, sha256 per file, and the column dropped on purpose (`duration`) with the reason |
+| 03 model | architecture, why an MLP, and the exact feature list |
+| 04 training | the Kubeflow `TrainJob` that produced this model: name, namespace, image, command, dataset input, artifact output, status |
+| 05 metrics | every metric with what it measures / why this model / how to read it, from the **test** split |
+| 06 stack | MLflow run, Kubeflow Trainer, KServe, SeaweedFS, Jupyter |
+| 07 limits | what it is not |
+
+Data behind the page is generated, not typed: `python packaging/export_ui_data.py --run-id <id>`
+in the training image writes `ui/data/{model,dataset,options}.json`; `ui/data/kubeflow.json` carries
+the training record.
+
+```bash
+docker build -f ui/Dockerfile -t shuqba/bank-marketing-ui:latest .
+docker run -d --name bank-marketing-ui --network ehabnet --restart unless-stopped \
+  -e PREDICTOR_BASE=http://192.168.10.121 \
+  -e PREDICTOR_HOST=bank-marketing-ml-serving.kserve.shuqba.co \
+  -e SERVICE=bank-marketing shuqba/bank-marketing-ui:latest
+```
