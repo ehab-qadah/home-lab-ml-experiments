@@ -1,0 +1,14 @@
+# Dataset bytes and trained artifacts never enter git.
+datasets/*
+!datasets/MANIFEST.json
+artifacts/
+figures/
+*.joblib
+*.csv
+*.parquet
+__pycache__/
+*.pyc
+.pytest_cache/
+.mlruns/
+mlruns/
+.env
