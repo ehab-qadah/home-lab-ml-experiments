@@ -133,3 +133,24 @@ shape — `pd`/`decision`/`reasons` for a supervised bundle, `segment`/`risk_ind
 The platform (MLflow, SeaweedFS, KServe, k3s guest) lives in `Herms_work_repo/ml-platform`; the
 notebook container exports `MLFLOW_TRACKING_URI=http://mlflow:5000`. MLflow is behind Pocket ID and
 is deliberately notebook-only — scripts here run inside `ehabnet`.
+
+## UI — `borrower-default-risk.shuqba.co`
+
+One page that scores a borrower **and** documents the project: pipeline diagram, measured
+dataset audit, the full (algorithm × k) sweep, segment profiles, request path, and a
+"What this is not" panel. Under `ui/` in this folder; its own README records the layout and the
+two traps.
+
+| | |
+|---|---|
+| URL | `https://borrower-default-risk.shuqba.co` — tailnet only, Pocket ID passkey gate |
+| Gate | `borrower-risk-oauth2` (oauth2-proxy :4180, `static://202` upstream) + Caddy `forward_auth` |
+| App | `borrower-risk-ui` (FastAPI :8080, no host ports, on `ehabnet`) |
+| Model call | the page posts to the **live** KServe endpoint, never to a copy of the bundle |
+| DNS | Headscale `extra_records` A → 100.64.0.2 + `dns.nameservers.split` for the exact name |
+| Cert | Let's Encrypt DNS-01 via the edge's Cloudflare token |
+| Rebuild | `./scripts/10_ui.sh` |
+
+The charts and tables are server-rendered from `ui/data/*.json` (+ the run's own PNGs), exported
+once from MLflow run `3763ea47…`. Nothing on the page is illustrative: refresh the JSON and the
+page follows.

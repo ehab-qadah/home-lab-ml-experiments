@@ -1,0 +1,57 @@
+{
+  "model": "kmeans",
+  "k": 2,
+  "silhouette": 0.25045352439500757,
+  "stability": 0.9785515274425775,
+  "met_stability_bar": true,
+  "calinski": 2187.0997880909863,
+  "davies": 1.5048246786149169,
+  "n_borrowers": 6002,
+  "segments": [
+    {
+      "segment": 0,
+      "n": 2054,
+      "risk_score": 47.28431062330633,
+      "age": 35.59040084388186,
+      "income": 40358.431454926176,
+      "spending_score": 49.796833809849495,
+      "purchase_frequency": 17.89731418370659,
+      "transaction_amount": 125.47139693697943,
+      "spend_income_ratio": 0.6560558856188637,
+      "share": 0.34221926024658444,
+      "risk_band_of_segment": "medium"
+    },
+    {
+      "segment": 1,
+      "n": 3948,
+      "risk_score": 24.20001465583881,
+      "age": 35.28610688956433,
+      "income": 55254.837469015416,
+      "spending_score": 50.74319466879716,
+      "purchase_frequency": 12.86307835190814,
+      "transaction_amount": 91.57475273413084,
+      "spend_income_ratio": 0.24417015433950107,
+      "share": 0.6577807397534156,
+      "risk_band_of_segment": "low"
+    }
+  ],
+  "risk_weights": {
+    "spend_income_ratio": {
+      "direction": 1,
+      "weight": 0.4
+    },
+    "log_income": {
+      "direction": -1,
+      "weight": 0.25
+    },
+    "txn_to_monthly_income": {
+      "direction": 1,
+      "weight": 0.2
+    },
+    "Spending_Score": {
+      "direction": -1,
+      "weight": 0.15
+    }
+  },
+  "caveat": "Segments are discovered; the risk ORDER is a documented weighted composite of strain indicators, not an estimated probability of default. There are no labels in this dataset, so no accuracy/AUC is reported anywhere."
+}

@@ -1,0 +1,12 @@
+{
+  "dataset": "customer-transactions",
+  "ref": "mohammedarfathr/customer-transactions-dataset",
+  "pulled_at": "2026-12-03T07:09:35+00:00",
+  "target": null,
+  "files": {
+    "unclean_customer_data.csv": {
+      "sha256": "3aed5555925033e69718f335631fd1a833668b00462b74313b426f2a82211cf2",
+      "bytes": 682544
+    }
+  }
+}

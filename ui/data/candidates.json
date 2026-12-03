@@ -1,0 +1,220 @@
+{
+  "candidates": [
+    {
+      "model": "kmeans",
+      "k": 2,
+      "n_clusters_found": 2,
+      "min_cluster_share": 0.34221926024658444,
+      "silhouette": 0.25045352439500757,
+      "calinski": 2187.0997880909863,
+      "davies": 1.5048246786149169,
+      "rejected": null
+    },
+    {
+      "model": "gmm",
+      "k": 2,
+      "n_clusters_found": 2,
+      "min_cluster_share": 0.33005664778407195,
+      "silhouette": 0.21197138543323138,
+      "calinski": 1515.436144415591,
+      "davies": 1.818276119701725,
+      "rejected": null
+    },
+    {
+      "model": "ward",
+      "k": 2,
+      "n_clusters_found": 2,
+      "min_cluster_share": 0.46017994001999335,
+      "silhouette": 0.1757298362004056,
+      "calinski": 1627.68523738261,
+      "davies": 1.8004150364640688,
+      "rejected": null
+    },
+    {
+      "model": "kmeans",
+      "k": 3,
+      "n_clusters_found": 3,
+      "min_cluster_share": 0.15444851716094635,
+      "silhouette": 0.16329153916404493,
+      "calinski": 1655.7219896818453,
+      "davies": 1.8035053881176648,
+      "rejected": null
+    },
+    {
+      "model": "gmm",
+      "k": 3,
+      "n_clusters_found": 3,
+      "min_cluster_share": 0.25374875041652784,
+      "silhouette": 0.08896485314099023,
+      "calinski": 1050.7657723183881,
+      "davies": 2.3927896021113892,
+      "rejected": null
+    },
+    {
+      "model": "ward",
+      "k": 3,
+      "n_clusters_found": 3,
+      "min_cluster_share": 0.20193268910363213,
+      "silhouette": 0.12412326644254032,
+      "calinski": 1234.0051969993253,
+      "davies": 2.0766665195759324,
+      "rejected": null
+    },
+    {
+      "model": "kmeans",
+      "k": 4,
+      "n_clusters_found": 4,
+      "min_cluster_share": 0.12979006997667444,
+      "silhouette": 0.1569403333385075,
+      "calinski": 1451.250884870727,
+      "davies": 1.6962338986886603,
+      "rejected": null
+    },
+    {
+      "model": "gmm",
+      "k": 4,
+      "n_clusters_found": 4,
+      "min_cluster_share": 0.172109296901033,
+      "silhouette": 0.03965532816786676,
+      "calinski": 796.6064007061685,
+      "davies": 3.217645498245587,
+      "rejected": null
+    },
+    {
+      "model": "ward",
+      "k": 4,
+      "n_clusters_found": 4,
+      "min_cluster_share": 0.061812729090303234,
+      "silhouette": 0.10964657318896576,
+      "calinski": 987.4069779970647,
+      "davies": 2.0679660924146455,
+      "rejected": null
+    },
+    {
+      "model": "kmeans",
+      "k": 5,
+      "n_clusters_found": 5,
+      "min_cluster_share": 0.10779740086637787,
+      "silhouette": 0.15168805661206172,
+      "calinski": 1291.932109313713,
+      "davies": 1.6146594444447468,
+      "rejected": null
+    },
+    {
+      "model": "gmm",
+      "k": 5,
+      "n_clusters_found": 5,
+      "min_cluster_share": 0.14078640453182273,
+      "silhouette": 0.019090949211996285,
+      "calinski": 647.0773025809409,
+      "davies": 3.6560057388717224,
+      "rejected": null
+    },
+    {
+      "model": "ward",
+      "k": 5,
+      "n_clusters_found": 5,
+      "min_cluster_share": 0.061812729090303234,
+      "silhouette": 0.07066900286147705,
+      "calinski": 878.479940419541,
+      "davies": 2.1685458561295343,
+      "rejected": null
+    },
+    {
+      "model": "kmeans",
+      "k": 6,
+      "n_clusters_found": 6,
+      "min_cluster_share": 0.06497834055314895,
+      "silhouette": 0.14278949783560058,
+      "calinski": 1172.4636229693565,
+      "davies": 1.6329388013583859,
+      "rejected": null
+    },
+    {
+      "model": "gmm",
+      "k": 6,
+      "n_clusters_found": 6,
+      "min_cluster_share": 0.09546817727424192,
+      "silhouette": 0.007602517529748841,
+      "calinski": 520.4375972197497,
+      "davies": 4.242452777555855,
+      "rejected": null
+    },
+    {
+      "model": "ward",
+      "k": 6,
+      "n_clusters_found": 6,
+      "min_cluster_share": 0.061812729090303234,
+      "silhouette": 0.07033790241733437,
+      "calinski": 806.3203466271973,
+      "davies": 2.0223053021656274,
+      "rejected": null
+    },
+    {
+      "model": "kmeans",
+      "k": 7,
+      "n_clusters_found": 7,
+      "min_cluster_share": 0.053815394868377206,
+      "silhouette": 0.13807196524454274,
+      "calinski": 1083.0680139621777,
+      "davies": 1.588278168692599,
+      "rejected": null
+    },
+    {
+      "model": "gmm",
+      "k": 7,
+      "n_clusters_found": 7,
+      "min_cluster_share": 0.08430523158947018,
+      "silhouette": 0.01592940165972205,
+      "calinski": 526.3021757217364,
+      "davies": 4.757837325346534,
+      "rejected": null
+    },
+    {
+      "model": "ward",
+      "k": 7,
+      "n_clusters_found": 7,
+      "min_cluster_share": 0.061812729090303234,
+      "silhouette": 0.06423068259532062,
+      "calinski": 753.2987629562507,
+      "davies": 2.177981242242909,
+      "rejected": null
+    },
+    {
+      "model": "kmeans",
+      "k": 8,
+      "n_clusters_found": 8,
+      "min_cluster_share": 0.05064978340553149,
+      "silhouette": 0.136226415590884,
+      "calinski": 1011.4983422537805,
+      "davies": 1.5668601794979375,
+      "rejected": null
+    },
+    {
+      "model": "gmm",
+      "k": 8,
+      "n_clusters_found": 8,
+      "min_cluster_share": 0.02782405864711763,
+      "silhouette": 0.0019051075550895159,
+      "calinski": 405.54959177477656,
+      "davies": 6.498997235909171,
+      "rejected": "cluster below 3%"
+    },
+    {
+      "model": "ward",
+      "k": 8,
+      "n_clusters_found": 8,
+      "min_cluster_share": 0.061812729090303234,
+      "silhouette": 0.05732546175403413,
+      "calinski": 710.2602266171116,
+      "davies": 2.0696129729848733,
+      "rejected": null
+    }
+  ],
+  "stability": {
+    "kmeans-k2": 0.9785515274425775,
+    "gmm-k2": 0.9753897115396389,
+    "ward-k2": 0.20147772935819963,
+    "kmeans-k3": 0.9339510436797152
+  }
+}

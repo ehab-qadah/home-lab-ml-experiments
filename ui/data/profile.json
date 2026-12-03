@@ -1,0 +1,311 @@
+{
+  "dataset": "customer-transactions",
+  "target": null,
+  "trainable": false,
+  "clean_report": {
+    "rows_in": 10200,
+    "rows_out": 6002,
+    "rows_removed": 4198,
+    "actions": {
+      "exact duplicate rows dropped": 200,
+      "Annual_Income negative -> NaN": 5,
+      "Transaction_Amount negative -> NaN": 217,
+      "Age outside [18,100] -> NaN": 459,
+      "collapsed 2,723 repeated Customer_IDs (mean)": 10000
+    },
+    "dropped_columns": []
+  },
+  "raw_profile": {
+    "shape": [
+      10200,
+      6
+    ],
+    "columns": [
+      "Customer_ID",
+      "Age",
+      "Annual_Income",
+      "Spending_Score",
+      "Purchase_Frequency",
+      "Transaction_Amount"
+    ],
+    "dtypes": {
+      "Customer_ID": "int64",
+      "Age": "float64",
+      "Annual_Income": "float64",
+      "Spending_Score": "float64",
+      "Purchase_Frequency": "int64",
+      "Transaction_Amount": "float64"
+    },
+    "missing": {
+      "Age": 257,
+      "Transaction_Amount": 256
+    },
+    "nunique": {
+      "Customer_ID": 6002,
+      "Age": 70,
+      "Annual_Income": 10000,
+      "Spending_Score": 10000,
+      "Purchase_Frequency": 30,
+      "Transaction_Amount": 9750
+    },
+    "describe": {
+      "Customer_ID": {
+        "count": 10200.0,
+        "mean": 5466.655392156863,
+        "std": 2591.6998530722817,
+        "min": 1001.0,
+        "25%": 3211.75,
+        "50%": 5485.0,
+        "75%": 7708.25,
+        "max": 9998.0
+      },
+      "Age": {
+        "count": 9943.0,
+        "mean": 34.458211807301616,
+        "std": 9.998261702697727,
+        "min": 0.0,
+        "25%": 28.0,
+        "50%": 34.0,
+        "75%": 41.0,
+        "max": 69.0
+      },
+      "Annual_Income": {
+        "count": 10200.0,
+        "mean": 50124.61020037187,
+        "std": 14915.806974397256,
+        "min": -17177.83433208216,
+        "25%": 40002.27588063804,
+        "50%": 50091.128412550344,
+        "75%": 60290.09424846787,
+        "max": 112218.42575500764
+      },
+      "Spending_Score": {
+        "count": 10200.0,
+        "mean": 50.58761256739302,
+        "std": 28.628536051487284,
+        "min": 1.0092335341030447,
+        "25%": 26.11064391091373,
+        "50%": 50.287119819125074,
+        "75%": 75.63715935003174,
+        "max": 99.99006874592682
+      },
+      "Purchase_Frequency": {
+        "count": 10200.0,
+        "mean": 14.507254901960785,
+        "std": 8.662803667566731,
+        "min": 0.0,
+        "25%": 7.0,
+        "50%": 15.0,
+        "75%": 22.0,
+        "max": 29.0
+      },
+      "Transaction_Amount": {
+        "count": 9944.0,
+        "mean": 100.1906117682662,
+        "std": 49.846287521983065,
+        "min": -86.5932314110691,
+        "25%": 66.1443117123662,
+        "50%": 100.17791964059137,
+        "75%": 133.99475132893235,
+        "max": 273.51834152039646
+      }
+    },
+    "pairwise_corr": {
+      "Customer_ID": {
+        "Customer_ID": 1.0,
+        "Age": 0.0072,
+        "Annual_Income": 0.0104,
+        "Spending_Score": 0.0024,
+        "Purchase_Frequency": -0.0237,
+        "Transaction_Amount": -0.0102
+      },
+      "Age": {
+        "Customer_ID": 0.0072,
+        "Age": 1.0,
+        "Annual_Income": 0.0035,
+        "Spending_Score": 0.015,
+        "Purchase_Frequency": -0.0197,
+        "Transaction_Amount": -0.008
+      },
+      "Annual_Income": {
+        "Customer_ID": 0.0104,
+        "Age": 0.0035,
+        "Annual_Income": 1.0,
+        "Spending_Score": 0.0013,
+        "Purchase_Frequency": -0.0104,
+        "Transaction_Amount": 0.0008
+      },
+      "Spending_Score": {
+        "Customer_ID": 0.0024,
+        "Age": 0.015,
+        "Annual_Income": 0.0013,
+        "Spending_Score": 1.0,
+        "Purchase_Frequency": 0.0005,
+        "Transaction_Amount": 0.0128
+      },
+      "Purchase_Frequency": {
+        "Customer_ID": -0.0237,
+        "Age": -0.0197,
+        "Annual_Income": -0.0104,
+        "Spending_Score": 0.0005,
+        "Purchase_Frequency": 1.0,
+        "Transaction_Amount": 0.0133
+      },
+      "Transaction_Amount": {
+        "Customer_ID": -0.0102,
+        "Age": -0.008,
+        "Annual_Income": 0.0008,
+        "Spending_Score": 0.0128,
+        "Purchase_Frequency": 0.0133,
+        "Transaction_Amount": 1.0
+      }
+    }
+  },
+  "clean_profile": {
+    "shape": [
+      6002,
+      6
+    ],
+    "columns": [
+      "Customer_ID",
+      "Age",
+      "Annual_Income",
+      "Spending_Score",
+      "Purchase_Frequency",
+      "Transaction_Amount"
+    ],
+    "dtypes": {
+      "Customer_ID": "int64",
+      "Age": "float64",
+      "Annual_Income": "float64",
+      "Spending_Score": "float64",
+      "Purchase_Frequency": "float64",
+      "Transaction_Amount": "float64"
+    },
+    "missing": {
+      "Age": 237,
+      "Annual_Income": 2,
+      "Transaction_Amount": 167
+    },
+    "nunique": {
+      "Customer_ID": 6002,
+      "Age": 194,
+      "Annual_Income": 6000,
+      "Spending_Score": 6002,
+      "Purchase_Frequency": 174,
+      "Transaction_Amount": 5835
+    },
+    "describe": {
+      "Customer_ID": {
+        "count": 6002.0,
+        "mean": 5460.887537487504,
+        "std": 2591.8416632412977,
+        "min": 1001.0,
+        "25%": 3204.25,
+        "50%": 5443.5,
+        "75%": 7708.75,
+        "max": 9998.0
+      },
+      "Age": {
+        "count": 5765.0,
+        "mean": 35.43143683145418,
+        "std": 7.8490079937487724,
+        "min": 18.0,
+        "25%": 30.0,
+        "50%": 35.0,
+        "75%": 40.5,
+        "max": 66.0
+      },
+      "Annual_Income": {
+        "count": 6000.0,
+        "mean": 50157.860708254484,
+        "std": 12736.360047354914,
+        "min": 156.05590001844394,
+        "25%": 42133.308054718014,
+        "50%": 49941.0119289914,
+        "75%": 58148.382912611996,
+        "max": 99008.30264377722
+      },
+      "Spending_Score": {
+        "count": 6002.0,
+        "mean": 50.41813648188908,
+        "std": 24.688356105758643,
+        "min": 1.0092335341030447,
+        "25%": 31.89494795504339,
+        "50%": 50.441958170742055,
+        "75%": 68.3305034408262,
+        "max": 99.94342316641412
+      },
+      "Purchase_Frequency": {
+        "count": 6002.0,
+        "mean": 14.585890814173053,
+        "std": 7.34659338700406,
+        "min": 0.0,
+        "25%": 9.0,
+        "50%": 14.5,
+        "75%": 20.0,
+        "max": 29.0
+      },
+      "Transaction_Amount": {
+        "count": 5835.0,
+        "mean": 103.30873878341195,
+        "std": 40.44235224740245,
+        "min": 0.12355703475216728,
+        "25%": 76.47833155638699,
+        "50%": 102.17006299093404,
+        "75%": 129.57828635136707,
+        "max": 273.51834152039646
+      }
+    },
+    "pairwise_corr": {
+      "Customer_ID": {
+        "Customer_ID": 1.0,
+        "Age": 0.0174,
+        "Annual_Income": 0.0127,
+        "Spending_Score": 0.0005,
+        "Purchase_Frequency": -0.0273,
+        "Transaction_Amount": -0.016
+      },
+      "Age": {
+        "Customer_ID": 0.0174,
+        "Age": 1.0,
+        "Annual_Income": 0.0028,
+        "Spending_Score": 0.0173,
+        "Purchase_Frequency": -0.0059,
+        "Transaction_Amount": 0.0192
+      },
+      "Annual_Income": {
+        "Customer_ID": 0.0127,
+        "Age": 0.0028,
+        "Annual_Income": 1.0,
+        "Spending_Score": 0.0164,
+        "Purchase_Frequency": -0.0118,
+        "Transaction_Amount": -0.0157
+      },
+      "Spending_Score": {
+        "Customer_ID": 0.0005,
+        "Age": 0.0173,
+        "Annual_Income": 0.0164,
+        "Spending_Score": 1.0,
+        "Purchase_Frequency": -0.0029,
+        "Transaction_Amount": -0.0067
+      },
+      "Purchase_Frequency": {
+        "Customer_ID": -0.0273,
+        "Age": -0.0059,
+        "Annual_Income": -0.0118,
+        "Spending_Score": -0.0029,
+        "Purchase_Frequency": 1.0,
+        "Transaction_Amount": 0.0006
+      },
+      "Transaction_Amount": {
+        "Customer_ID": -0.016,
+        "Age": 0.0192,
+        "Annual_Income": -0.0157,
+        "Spending_Score": -0.0067,
+        "Purchase_Frequency": 0.0006,
+        "Transaction_Amount": 1.0
+      }
+    }
+  }
+}
