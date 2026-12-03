@@ -8,41 +8,46 @@ Experiments, notebooks and training specs for the self-hosted ML platform on `sh
 |---|---|
 | Tracking + registry | MLflow 3 — `http://mlflow:5000` from inside `ehabnet`, https://mlflow.shuqba.co in a browser (Pocket ID gate) |
 | Artifacts | `s3://mlflow` on SeaweedFS, endpoint `http://seaweedfs:8333` |
+| Datasets | `s3://datasets/<key>/` on SeaweedFS; Kaggle token provisioned on host, VM and cluster |
+| Training | Kubeflow Trainer `TrainJob` on the `ml-node` k3s guest (`192.168.10.121`), namespace `ml-training` |
+| Serving | KServe `InferenceService` (Standard mode) in `ml-serving`, behind Envoy Gateway |
 | Notebooks | https://jupyter.shuqba.co — tokenless, Pocket ID is the gate; work dir `/home/jovyan/work` |
-| Datasets | Kaggle token already provisioned on host, VM and cluster; `kagglehub` cache persists at `/mnt/cache/ml/kagglehub-cache` |
-| Training | Kubeflow Trainer `TrainJob` on the `ml-node` k3s guest (`192.168.10.121`) |
-| Serving | KServe `InferenceService` (Standard mode) behind Envoy Gateway |
 
 ## Conventions
 
 - **Never hard-code the tracking URI.** Use `os.environ["MLFLOW_TRACKING_URI"]`, which the notebook
   image already exports. The MLflow UI is behind SSO, so code that logs must run inside `ehabnet`.
-- **No dataset bytes in git.** Pull with a script and cache on the pool; see `.gitignore`. Small
-  fixture files can be force-added deliberately.
+- **All training runs as a Kubeflow `TrainJob`**, never a bare `docker run` on the host. A model is
+  only "trained" when the TrainJob reports `Complete` **and** its MLflow run exists with metrics, and
+  the UI must be able to name the job that trained it.
+- **No dataset bytes in git.** Every experiment pulls once into `datasets/`, uploads to
+  `s3://datasets/<key>/raw/`, and commits only a `MANIFEST.json` with the sha256 of each file.
+  `git rev-list --objects --all` should contain no blob over a few MB.
 - **No credentials in the repo.** Tokens live under `/mnt/cache/appdata/ml-platform/` on the host and
-  are mounted read-only into the consumers.
-- **One experiment per directory**, named `<slug>-<yyyymmdd>` if it is a re-run, so MLflow experiment
-  names and directory names stay greppable against each other.
+  are mounted read-only into the consumers; oauth2-proxy env files sit in
+  `/mnt/cache/appdata/hindsight-proxy/` at mode 640.
+- **One directory per experiment**, each self-contained and none importing another's code. 03 and 04
+  keep one sub-folder per model under `models/<model-slug>/`; 01 and 02 predate that layout and stay
+  flat at their root (`src/`) — a deliberate exception, not an oversight.
 
 ## Layout
 
 ```
-experiments/ # one directory per experiment, each self-contained
+experiments/          # one directory per experiment, each self-contained
+  <NN>-<dataset>/     # models/<model-slug>/{src,k8s,artifacts}, docs/, ui/, k8s/
 ```
 
 | # | Experiment | What it shows |
 |---|---|---|
-| 01 | [`01-bank-marketing-nn`](experiments/01-bank-marketing-nn) | PyTorch MLP on Kaggle Bank Marketing: pull → train → MLflow → KServe V2 endpoint |
-| 02 | [`02-borrower-default-risk`](experiments/02-borrower-default-risk) | Borrower risk scoring: unsupervised segmentation (KMeans, bootstrap-ARI selected) + documented risk index, served by KServe and verified. Ships a tailnet-only UI at `borrower-default-risk.shuqba.co` that scores a borrower against the live endpoint and documents the project visually (`ui/`). Supervised LightGBM default pipeline built but blocked — the requested dataset has no outcome column. Its own git repo. |
+| 01 | [`01-bank-marketing-nn`](experiments/01-bank-marketing-nn) | PyTorch MLP on Kaggle Bank Marketing — pull → train → MLflow → KServe V2. Test ROC AUC **0.8392**, PR-AUC 0.480, base rate 11.5 %, **lift 4.98×** at the shipped operating point. TrainJob `bank-marketing-nn`. UI: `bank-marketing.shuqba.co` |
+| 02 | [`02-borrower-default-risk`](experiments/02-borrower-default-risk) | No outcome column exists in the requested dataset, so this ships **unsupervised segmentation** (KMeans, k=2, silhouette **0.2505**, bootstrap ARI **0.9786**) plus a documented composite risk index that is explicitly *not* a PD. TrainJob `borrower-risk-segments`. UI: `borrower-default-risk.shuqba.co` |
+| 03 | [`03-berka-credit`](experiments/03-berka-credit) | Three models on the Berka bank records: `income-forecast` (R² **0.4656**, skill **+35.8 %** over carry-forward), `pd-loan` (AUC **0.8500**, PR-AUC 0.6171, KS 0.533, Brier 0.0666 — small sample, 682 loans / 76 defaults), `credit-score` (PDO mapping, band D default rate 0.559). TrainJobs `berka-*`. UI: `berka-credit.shuqba.co` |
+| 04 | [`04-transactions-fraud`](experiments/04-transactions-fraud) | Five models on 2M transactions at a 0.15 % fraud rate: `fraud-deep` (PR-AUC **0.5514**, ROC 0.9861, precision@100 **0.80**), `expense-forecast` (skill **+24–26 %** over carry-forward), `segmentation` (k=3, ARI 0.829), `health-index` (ρ **0.061** vs credit score — a reported negative result), `decision-policy` (supervised **−$0.0035**/txn; the contextual bandit loses badly at −$2.54 and says so). TrainJobs `txf-*`. UI: `transactions-fraud.shuqba.co` |
 
-Each experiment owns its own `src/`, `configs/`, `k8s/` and numbered `scripts/`, and its
-README records the decisions and the traps hit while building it. Dataset bytes are pulled
-into that experiment's `datasets/` directory and ignored by git; the manifest records the
-sha256 of every raw file so a run traces back to exact bytes.
+Every UI above is tailnet-only, gated by Pocket ID through oauth2-proxy, and links back to its MLflow
+run, the Jupyter instance, the KServe endpoint and the `s3://models/<slug>/<run_id>/` bundle.
 
 ## Not in this repo
 
-The platform itself — MLflow, S3, Jupyter, k3s, KServe, Trainer — lives in
+The platform itself — MLflow, SeaweedFS, Jupyter, k3s, KServe, Kubeflow Trainer — lives in
 `Herms_work_repo/ml-platform` and is documented in `/opt/data/docs/shuqba-full-setup.md` (§4.9e–4.9i).
-| 03 | [`03-berka-credit`](experiments/03-berka-credit) | classification on `berka` — scaffolded; runbook in its README. |
-| 04 | [`04-transactions-fraud`](experiments/04-transactions-fraud) | classification on `transactions-fraud` — scaffolded; runbook in its README. |
