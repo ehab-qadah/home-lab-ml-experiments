@@ -1,0 +1,43 @@
+# Borrower default risk — binary classification (default = 1).
+#
+# NOTE: `dataset.key` points at the dataset named in the request, which has NO outcome column.
+# Training will refuse to run until a labelled dataset (or a label definition) replaces it —
+# see docs/01-dataset-profile.md. Profiling and cleaning work today.
+dataset:
+  key: berka
+  dedupe: aggregate          # one row per borrower: several rows per Customer_ID in the raw file
+  drop_columns: []           # post-outcome fields would go here; the catalog also declares `leaky`
+
+seed: 42
+experiment: berka-credit
+run_name: null               # null -> "<dataset>-<primary>"
+
+split:
+  # group_by_customer keeps one borrower on one side of the fold boundary. With 4,198 repeated
+  # Customer_IDs a plain random split leaks identity across folds and inflates every metric.
+  strategy: group_by_customer
+  n_folds: 5
+  test_size: 0.2
+
+model:
+  primary: lightgbm
+  baseline: logistic
+  n_estimators: 600
+  learning_rate: 0.03
+  num_leaves: 31
+  min_child_samples: 40
+  subsample: 0.9
+  colsample_bytree: 0.9
+  reg_lambda: 1.0
+  n_jobs: 8
+  C: 1.0                     # logistic baseline regularisation
+
+serving:
+  s3_bucket: models
+  registered_model: berka-credit
+  service_name: berka-credit
+  # Cost per applicant of each mistake. Defaults are illustrative and MUST be replaced with
+  # the real economics before the threshold is used to decline anyone.
+  costs:
+    false_negative: 10.0     # approved a defaulter: loss given default
+    false_positive: 1.0      # rejected a good borrower: lost margin
