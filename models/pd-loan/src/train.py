@@ -38,7 +38,11 @@ MODEL_SLUG = "pd-loan"
 COST_FN, COST_FP = 10.0, 1.0
 cfg = json.loads((ROOT / "configs" / "pd-loan.json").read_text())
 
-DROP = {"loan_id", "account_id", "cutoff", "default", "status", "loan_year"}
+# `date` is excluded deliberately: loan.status correlates with recency (C/D are running loans,
+# A/B are finished ones), so a raw loan date lets the model separate "old" from "new" and inflates
+# AUC without knowing anything about the borrower. Caught by reading the SHAP reasons on the live
+# endpoint, where `num__date` appeared as a top-3 driver.
+DROP = {"loan_id", "account_id", "cutoff", "default", "status", "loan_year", "date"}
 
 
 def load() -> pd.DataFrame:

@@ -30,8 +30,11 @@ MLFLOW = os.environ.get("MLFLOW_URI", "https://mlflow.shuqba.co")
 MODELS = json.loads((HERE / "data/models.json").read_text())
 DATASET = json.loads((HERE / "data/dataset.json").read_text())
 
-panel = pd.read_parquet(CLEAN / "monthly_panel.parquet")
-loans = pd.read_parquet(CLEAN / "loans.parquet")
+# CSV snapshots, not parquet: the serving image carries pandas but deliberately not pyarrow, and
+# the UI must not need a different image from the one that serves the models.
+# Regenerate with `python packaging/export_ui_data.py` after any data_prep run.
+panel = pd.read_csv(HERE / "data/panel_tail.csv")
+loans = pd.read_csv(HERE / "data/loans_last.csv")
 
 LAST = panel.sort_values(["account_id", "month"]).groupby("account_id").tail(1).set_index("account_id")
 ACCOUNTS = sorted(int(a) for a in LAST.index.unique()[:2000])

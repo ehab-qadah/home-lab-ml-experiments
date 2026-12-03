@@ -2,7 +2,7 @@
   "model_slug": "credit-score",
   "task": "score",
   "dataset": "berka",
-  "run_id": "c5f969e205d6471babbd1f43d5d03d55",
+  "run_id": "5f1c1768384642f68c2ac904b1b5d4f7",
   "scale": [
     1,
     1000
@@ -11,7 +11,7 @@
   "base_score": 500.0,
   "base_rate": 0.11143695014662756,
   "factor": 57.70780163555854,
-  "offset": 325.11276337638685,
+  "offset": 343.60276795823904,
   "bands": {
     "A": "best 20%",
     "B": "20-50%",
@@ -19,32 +19,32 @@
     "D": "worst 20%"
   },
   "band_cuts": {
-    "A_min": 543.4044293892957,
+    "A_min": 548.191555504071,
     "B_min": 500.0,
-    "C_min": 411.84067678725233
+    "C_min": 436.47989175373357
   },
   "band_counts": {
-    "A": 152,
-    "B": 190,
-    "C": 203,
-    "D": 137
+    "A": 156,
+    "B": 203,
+    "C": 187,
+    "D": 136
   },
   "band_default_rates": {
     "A": {
-      "n": 152,
+      "n": 156,
       "default_rate": 0.0
     },
     "B": {
-      "n": 190,
-      "default_rate": 0.0
-    },
-    "C": {
       "n": 203,
       "default_rate": 0.0
     },
+    "C": {
+      "n": 187,
+      "default_rate": 0.0
+    },
     "D": {
-      "n": 137,
-      "default_rate": 0.5547445255474452
+      "n": 136,
+      "default_rate": 0.5588235294117647
     }
   },
   "metrics": {
@@ -56,5 +56,5 @@
     "run_id": null
   },
   "caveat": "A PDO mapping of this dataset's PD, not a bureau or regulated score. Higher is better; 40 points halves the bad odds.",
-  "trained_at": "2026-12-03T09:14:06+00:00Z"
+  "trained_at": "2026-12-03T09:30:12+00:00Z"
 }
