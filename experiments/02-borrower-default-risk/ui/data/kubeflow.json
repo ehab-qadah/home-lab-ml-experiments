@@ -1,0 +1,11 @@
+{
+ "trainjob": "borrower-risk-segments",
+ "namespace": "ml-training",
+ "runtime": "torch-distributed",
+ "image": "shuqba/borrower-default:train-20261203",
+ "command": "sh -c cd /app && python -m src.fetch_data && python -m src.train_segments",
+ "submitted": "2026-12-03T10:14:00Z",
+ "status": "Complete",
+ "mlflow_run": "2292cd02a84942f49b19a45ebb11f551",
+ "dataset_uri": "s3://datasets/customer-transactions/raw/"
+}

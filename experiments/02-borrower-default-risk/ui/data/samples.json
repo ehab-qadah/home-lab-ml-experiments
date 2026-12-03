@@ -1,0 +1,173 @@
+{
+  "note": "24 real borrowers from the cleaned dataset, sampled with seed 11",
+  "rows": [
+    {
+      "Age": 34.0,
+      "Annual_Income": 39824.46,
+      "Spending_Score": 43.29,
+      "Purchase_Frequency": 9.0,
+      "Transaction_Amount": 88.48
+    },
+    {
+      "Age": 23.0,
+      "Annual_Income": 33742.48,
+      "Spending_Score": 89.88,
+      "Purchase_Frequency": 16.0,
+      "Transaction_Amount": 28.0
+    },
+    {
+      "Age": 34.0,
+      "Annual_Income": 56319.31,
+      "Spending_Score": 36.38,
+      "Purchase_Frequency": 11.0,
+      "Transaction_Amount": 126.72
+    },
+    {
+      "Age": 32.0,
+      "Annual_Income": 57286.97,
+      "Spending_Score": 44.74,
+      "Purchase_Frequency": 21.0,
+      "Transaction_Amount": 119.99
+    },
+    {
+      "Age": 29.0,
+      "Annual_Income": 60908.24,
+      "Spending_Score": 15.11,
+      "Purchase_Frequency": 20.0,
+      "Transaction_Amount": 128.96
+    },
+    {
+      "Age": 34.0,
+      "Annual_Income": 75916.53,
+      "Spending_Score": 41.79,
+      "Purchase_Frequency": 6.0,
+      "Transaction_Amount": 93.29
+    },
+    {
+      "Age": 37.8,
+      "Annual_Income": 54354.24,
+      "Spending_Score": 43.93,
+      "Purchase_Frequency": 15.8,
+      "Transaction_Amount": 140.1
+    },
+    {
+      "Age": 47.0,
+      "Annual_Income": 31666.73,
+      "Spending_Score": 10.67,
+      "Purchase_Frequency": 16.0,
+      "Transaction_Amount": 122.96
+    },
+    {
+      "Age": 28.0,
+      "Annual_Income": 69349.04,
+      "Spending_Score": 29.0,
+      "Purchase_Frequency": 26.0,
+      "Transaction_Amount": 103.34
+    },
+    {
+      "Age": 31.0,
+      "Annual_Income": 45480.32,
+      "Spending_Score": 33.08,
+      "Purchase_Frequency": 9.5,
+      "Transaction_Amount": 93.54
+    },
+    {
+      "Age": 37.0,
+      "Annual_Income": 52379.6,
+      "Spending_Score": 11.53,
+      "Purchase_Frequency": 7.0,
+      "Transaction_Amount": 159.2
+    },
+    {
+      "Age": 44.0,
+      "Annual_Income": 20073.97,
+      "Spending_Score": 94.36,
+      "Purchase_Frequency": 17.0,
+      "Transaction_Amount": NaN
+    },
+    {
+      "Age": 31.5,
+      "Annual_Income": 32613.7,
+      "Spending_Score": 48.14,
+      "Purchase_Frequency": 14.5,
+      "Transaction_Amount": 62.7
+    },
+    {
+      "Age": 47.0,
+      "Annual_Income": 34568.41,
+      "Spending_Score": 27.16,
+      "Purchase_Frequency": 10.0,
+      "Transaction_Amount": 119.03
+    },
+    {
+      "Age": 43.0,
+      "Annual_Income": 35745.26,
+      "Spending_Score": 15.76,
+      "Purchase_Frequency": 26.0,
+      "Transaction_Amount": 101.74
+    },
+    {
+      "Age": 26.0,
+      "Annual_Income": 38394.98,
+      "Spending_Score": 1.52,
+      "Purchase_Frequency": 19.0,
+      "Transaction_Amount": 0.12
+    },
+    {
+      "Age": 41.5,
+      "Annual_Income": 43513.41,
+      "Spending_Score": 51.03,
+      "Purchase_Frequency": 10.67,
+      "Transaction_Amount": 77.17
+    },
+    {
+      "Age": 51.0,
+      "Annual_Income": 42578.82,
+      "Spending_Score": 76.31,
+      "Purchase_Frequency": 7.5,
+      "Transaction_Amount": 130.76
+    },
+    {
+      "Age": 29.0,
+      "Annual_Income": 44776.28,
+      "Spending_Score": 20.7,
+      "Purchase_Frequency": 23.0,
+      "Transaction_Amount": 53.87
+    },
+    {
+      "Age": 39.0,
+      "Annual_Income": 51229.72,
+      "Spending_Score": 66.42,
+      "Purchase_Frequency": 20.0,
+      "Transaction_Amount": 149.82
+    },
+    {
+      "Age": 41.0,
+      "Annual_Income": 37739.32,
+      "Spending_Score": 30.06,
+      "Purchase_Frequency": 6.0,
+      "Transaction_Amount": NaN
+    },
+    {
+      "Age": 34.0,
+      "Annual_Income": 46715.05,
+      "Spending_Score": 41.58,
+      "Purchase_Frequency": 16.67,
+      "Transaction_Amount": 97.61
+    },
+    {
+      "Age": 34.0,
+      "Annual_Income": 32022.2,
+      "Spending_Score": 51.85,
+      "Purchase_Frequency": 10.0,
+      "Transaction_Amount": 125.29
+    },
+    {
+      "Age": 32.0,
+      "Annual_Income": 36571.83,
+      "Spending_Score": 46.79,
+      "Purchase_Frequency": 12.5,
+      "Transaction_Amount": 138.54
+    }
+  ]
+}

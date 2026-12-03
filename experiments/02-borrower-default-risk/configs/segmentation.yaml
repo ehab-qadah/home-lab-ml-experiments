@@ -1,0 +1,31 @@
+# Unsupervised borrower risk segmentation — chosen after the labelled path was ruled out.
+#
+# There is no target here. `segment.py` discovers the segments and applies a *documented*
+# weighted risk index to order them. The weights below are a stated judgement, not estimated
+# from outcomes — change them here and the ordering changes; that is the honest interface.
+dataset:
+  key: customer-transactions
+  dedupe: aggregate
+  drop_columns: []
+
+seed: 42
+experiment: borrower-risk-segmentation
+run_name: null                # null -> "<dataset>-<model_family>-k<k>"
+
+clustering:
+  k_range: [2, 8]             # inclusive
+  min_cluster_share: 0.03     # reject a k that produces a sliver cluster
+  stability_bar: 0.70         # mean bootstrap ARI required by the selection rule
+  n_boot: 15
+
+risk_index:
+  # component -> direction (+1 = higher is riskier) and weight. Weights must sum to 1.
+  components:
+    spend_income_ratio:    {direction: 1,  weight: 0.40}
+    log_income:            {direction: -1, weight: 0.25}
+    txn_to_monthly_income: {direction: 1,  weight: 0.20}
+    Spending_Score:        {direction: -1, weight: 0.15}
+
+serving:
+  s3_bucket: models
+  service_name: borrower-risk-segments
