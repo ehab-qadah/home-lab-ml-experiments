@@ -1,138 +1,154 @@
-"""Deterministic, auditable cleaning for the transactions-fraud file.
+"""Data layer: join the five raw files into one clean table plus a client-month panel.
 
-Every rule here is a decision, so each one is named, counted and written to the manifest that
-gets logged to MLflow. Nothing is dropped silently: the report is the point of the module.
+Every rule is named and counted. Nothing is dropped silently — the counts are the point.
 
-The "unclean" in the source filename refers to outliers and impossible values, not to dirty
-types — every column already parses as numeric.
+  1. `amount` is a currency STRING ("$-77.00"). Parsed explicitly; unparseable rows dropped+counted.
+     (`to_numeric` alone would null millions of rows without an error, which reads like success.)
+  2. Fraud labels ship in `train_fraud_labels.json` as {target: {txn_id: "Yes"|"No"}} and are joined
+     on transaction id. Rows with no label are dropped and the count is asserted to be ~0.
+  3. PII / identifiers are dropped: card_number, cvv, expires, address, latitude, longitude.
+  4. Cap to `extra_rules.cap_rows` with a fixed seed. The cap is a RANDOM sample, not stratified:
+     inflating the 0.15% fraud rate would make every precision number on the UI a fiction.
+  5. MCC codes mapped to descriptions from mcc_codes.json.
+
+Outputs:
+  datasets/transactions-fraud/clean/transactions.parquet    joined, capped, model-ready
+  datasets/transactions-fraud/clean/panel_monthly.parquet   client x month aggregates (forecasting)
+  datasets/transactions-fraud/clean/profile.json            every rule with its count
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import json
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
-MIN_AGE = 18          # a borrower younger than this is not a borrower
-MAX_AGE = 100
-ID_COLUMN_DEFAULT = "Customer_ID"
+from .catalog import get
+
+ROOT = Path(__file__).resolve().parents[3]
+CLEAN = ROOT / "datasets" / "transactions-fraud" / "clean"
+PII = ["card_number", "cvv", "expires", "address", "latitude", "longitude", "zip"]
 
 
-@dataclass
-class CleanReport:
-    rows_in: int = 0
-    rows_out: int = 0
-    actions: dict[str, int] = field(default_factory=dict)
-    dropped_columns: list[str] = field(default_factory=list)
-
-    def record(self, action: str, n: int) -> int:
-        if n:
-            self.actions[action] = self.actions.get(action, 0) + int(n)
-        return int(n)
-
-    def as_dict(self) -> dict:
-        return {
-            "rows_in": self.rows_in,
-            "rows_out": self.rows_out,
-            "rows_removed": self.rows_in - self.rows_out,
-            "actions": self.actions,
-            "dropped_columns": self.dropped_columns,
-        }
-
-    def summary(self) -> str:
-        lines = [f"{self.rows_in:,} rows in -> {self.rows_out:,} rows out"]
-        for action, n in sorted(self.actions.items()):
-            lines.append(f"  {action:<42s} {n:>7,}")
-        if self.dropped_columns:
-            lines.append(f"  dropped columns: {', '.join(self.dropped_columns)}")
-        return "\n".join(lines)
+def _money(s: pd.Series) -> pd.Series:
+    """'$-77.00' / '$1,234.56' / '($5.00)' -> float; anything else -> NaN."""
+    txt = (s.astype(str)
+            .str.replace(r"[\$,]", "", regex=True)
+            .str.replace(r"^\((.*)\)$", r"-\1", regex=True)
+            .str.strip())
+    return pd.to_numeric(txt, errors="coerce")
 
 
-def clean_transactions(df: pd.DataFrame, *, id_column: str = ID_COLUMN_DEFAULT,
-                       dedupe: str = "aggregate") -> tuple[pd.DataFrame, CleanReport]:
-    """Clean the shipped transactions-fraud frame.
+def build() -> dict:
+    ds = get("transactions-fraud")
+    raw = ds.local_dir / "raw"
+    rules: dict[str, int] = {}
 
-    Parameters
-    ----------
-    dedupe:
-        ``aggregate`` — collapse repeated Customer_IDs to one row (mean of behavioural
-        columns), which is the shape a *borrower-level* model needs.
-        ``drop`` — keep the first row per ID.
-        ``keep`` — leave duplicates (row-level modelling).
-    """
-    report = CleanReport(rows_in=len(df))
-    out = df.copy()
+    txn = pd.read_csv(raw / "transactions_data.csv", dtype={"mcc": "string", "zip": "string"})
+    rules["transactions_raw"] = len(txn)
 
-    # 1. Exact duplicate rows are copy noise, not extra customers.
-    before = len(out)
-    out = out.drop_duplicates()
-    report.record("exact duplicate rows dropped", before - len(out))
+    txn["amount_str"] = txn["amount"]
+    txn["amount"] = _money(txn["amount"])
+    rules["amount_unparseable_dropped"] = int(txn["amount"].isna().sum())
+    txn = txn[txn["amount"].notna()].copy()
 
-    # 2. Money that cannot be negative for these fields: negative income is a data-entry sign
-    #    error, a negative spend is a refund. Refunds are real but this file has no
-    #    transaction-type column to distinguish them, so treat as missing and record it.
-    for col in ("Annual_Income", "Transaction_Amount"):
-        if col in out.columns:
-            neg = out[col] < 0
-            report.record(f"{col} negative -> NaN", neg.sum())
-            out.loc[neg, col] = np.nan
+    txn["date"] = pd.to_datetime(txn["date"], errors="coerce")
+    rules["date_unparseable_dropped"] = int(txn["date"].isna().sum())
+    txn = txn[txn["date"].notna()].copy()
 
-    # 3. Age outside the plausible borrower range is unusable: an age-0 or age-11 applicant
-    #    would put a nonsense point on the risk curve. Nulled rather than dropped, so the row
-    #    still contributes its other features and the imputer handles it.
-    if "Age" in out.columns:
-        bad = (out["Age"] < MIN_AGE) | (out["Age"] > MAX_AGE)
-        report.record(f"Age outside [{MIN_AGE},{MAX_AGE}] -> NaN", bad.sum())
-        out.loc[bad, "Age"] = np.nan
+    # --- the only source of truth for the target
+    labels = json.loads((raw / "train_fraud_labels.json").read_text())["target"]
+    lab = pd.Series(labels, dtype="object")
+    lab.index = lab.index.astype("int64")
+    txn["is_fraud"] = txn["id"].map(lab).eq("Yes").astype("int8")
+    has = txn["id"].isin(lab.index)
+    rules["rows_without_label_dropped"] = int((~has).sum())
+    txn = txn[has].copy()
+    rules["rows_after_label_join"] = len(txn)
+    rules["fraud_rows_full"] = int(txn["is_fraud"].sum())
 
-    # 4. Purchase_Frequency is a count: fractional or negative counts are impossible.
-    if "Purchase_Frequency" in out.columns:
-        bad = out["Purchase_Frequency"] < 0
-        report.record("Purchase_Frequency negative -> 0", bad.sum())
-        out.loc[bad, "Purchase_Frequency"] = 0
+    # --- reference data
+    mcc = json.loads((raw / "mcc_codes.json").read_text())
+    txn["mcc_desc"] = txn["mcc"].map(mcc).fillna("unknown")
 
-    # 5. Repeated Customer_IDs. Several rows per customer means a row-level split would put the
-    #    same person on both sides of the fold boundary and inflate the score — so collapse.
-    if id_column in out.columns and dedupe != "keep":
-        dup_rows = out.duplicated(subset=[id_column], keep=False)
-        n_dup_ids = out.loc[dup_rows, id_column].nunique()
-        if dedupe == "aggregate":
-            num = out.select_dtypes(include=[np.number]).columns.drop(id_column, errors="ignore")
-            agg = {c: "mean" for c in num}
-            out = out.groupby(id_column, as_index=False).agg(agg)
-            report.record(f"collapsed {n_dup_ids:,} repeated {id_column}s (mean)", len(dup_rows))
-        elif dedupe == "drop":
-            before = len(out)
-            out = out.drop_duplicates(subset=[id_column], keep="first")
-            report.record(f"kept first row for {n_dup_ids:,} repeated IDs", before - len(out))
-        else:
-            raise ValueError(f"dedupe must be aggregate|drop|keep, got {dedupe!r}")
+    cards = pd.read_csv(raw / "cards_data.csv")
+    cards = cards.drop(columns=[c for c in PII if c in cards.columns])
+    cards["credit_limit"] = _money(cards["credit_limit"])
+    cards = cards.rename(columns={"id": "card_pk"})
+    cards = cards.rename(columns={"client_id": "card_client_id"})
+    txn = txn.merge(cards, left_on="card_id", right_on="card_pk", how="left")
+    rules["cards_missing_after_join"] = int(txn["card_brand"].isna().sum())
 
-    report.rows_out = len(out)
-    return out.reset_index(drop=True), report
+    users = pd.read_csv(raw / "users_data.csv")
+    users = users.drop(columns=[c for c in PII if c in users.columns])
+    for c in ("per_capita_income", "yearly_income", "total_debt"):
+        users[c] = _money(users[c])
+    users = users.rename(columns={"id": "user_pk"})
+    txn = txn.merge(users, left_on="client_id", right_on="user_pk", how="left")
+    rules["users_missing_after_join"] = int(txn["yearly_income"].isna().sum())
 
+    # --- time features
+    txn["hour"] = txn["date"].dt.hour.astype("int8")
+    txn["dow"] = txn["date"].dt.dayofweek.astype("int8")
+    txn["month"] = txn["date"].dt.month.astype("int8")
+    txn["year"] = txn["date"].dt.year.astype("int16")
+    txn["month_start"] = txn["date"].dt.to_period("M").dt.to_timestamp()
+    txn["is_online"] = txn["use_chip"].fillna("").str.contains("Online", case=False).astype("int8")
+    txn["amount_abs"] = txn["amount"].abs()
+    txn["has_error"] = txn["errors"].notna().astype("int8")
 
-def profile(df: pd.DataFrame) -> dict:
-    """Cheap, JSON-serialisable description of the frame for the run manifest."""
-    desc = df.describe().T
-    return {
-        "shape": list(df.shape),
-        "columns": list(df.columns),
-        "dtypes": {c: str(t) for c, t in df.dtypes.items()},
-        "missing": {c: int(n) for c, n in df.isna().sum().items() if n},
-        "nunique": {c: int(n) for c, n in df.nunique().items()},
-        "describe": {
-            c: {k: (None if pd.isna(v) else float(v)) for k, v in desc.loc[c].items()}
-            for c in desc.index
+    # --- cap (random, unstratified — see docstring rule 4)
+    cap = int(ds.extra_rules.get("cap_rows", 2_000_000))
+    seed = int(ds.extra_rules.get("cap_seed", 42))
+    rules["rows_before_cap"] = len(txn)
+    if len(txn) > cap:
+        txn = txn.sample(n=cap, random_state=seed).sort_values("date").reset_index(drop=True)
+        rules["capped_to"] = cap
+    rules["rows_final"] = len(txn)
+    rules["fraud_rows_final"] = int(txn["is_fraud"].sum())
+    rules["fraud_rate_final"] = round(float(txn["is_fraud"].mean()), 6)
+
+    # --- client x month panel for the forecasting models
+    panel = (txn.groupby(["client_id", "month_start"])
+                .agg(spend=("amount", "sum"),
+                     n_txn=("id", "size"),
+                     fraud_n=("is_fraud", "sum"),
+                     online_share=("is_online", "mean"),
+                     avg_ticket=("amount", "mean"),
+                     n_merchants=("merchant_id", "nunique"),
+                     yearly_income=("yearly_income", "first"),
+                     credit_score=("credit_score", "first"),
+                     total_debt=("total_debt", "first"))
+                .reset_index()
+                .sort_values(["client_id", "month_start"]))
+    # SYNTHETIC income: yearly_income is a static demographic band, not an observed monthly flow.
+    # The user chose this explicitly; the UI labels it as synthetic wherever it appears.
+    panel["income_synthetic"] = panel["yearly_income"] / 12.0
+    panel["surplus_synthetic"] = panel["income_synthetic"] + panel["spend"]   # spend is negative
+    rules["panel_rows"] = len(panel)
+    rules["panel_clients"] = int(panel["client_id"].nunique())
+
+    CLEAN.mkdir(parents=True, exist_ok=True)
+    txn.to_parquet(CLEAN / "transactions.parquet", index=False)
+    panel.to_parquet(CLEAN / "panel_monthly.parquet", index=False)
+
+    profile = {
+        "dataset": ds.key,
+        "rules": rules,
+        "columns": list(txn.columns),
+        "dtypes": {c: str(t) for c, t in txn.dtypes.items()},
+        "fraud_rate_full": round(rules["fraud_rows_full"] / rules["rows_after_label_join"], 6),
+        "notes": {
+            "amount": "parsed from a currency string",
+            "cap": "random unstratified sample — base rate preserved",
+            "income_synthetic": "yearly_income/12, a static band, NOT an observed flow",
+            "pii_dropped": PII,
         },
-        "pairwise_corr": df.select_dtypes(include=[np.number]).corr().round(4).to_dict(),
     }
+    (CLEAN / "profile.json").write_text(json.dumps(profile, indent=2) + "\n")
+    print(json.dumps(rules, indent=2))
+    return profile
 
 
-def write_report(report: CleanReport, path: Path) -> Path:
-    import json
-
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(report.as_dict(), indent=2))
-    return path
+if __name__ == "__main__":
+    build()

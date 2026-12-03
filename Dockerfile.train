@@ -1,0 +1,10 @@
+# Training image for the transactions-fraud experiment (R8: training runs in the cluster).
+# libgomp1 is NOT in the base image and lightgbm's .so links against it — without it the import dies
+# with `OSError: libgomp.so.1`, which reads like a broken package and is really a missing apt package.
+FROM shuqba/bank-marketing:20261203
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
+ && rm -rf /var/lib/apt/lists/*
+RUN pip install --no-cache-dir lightgbm==4.6.0 "scipy>=1.13" 2>&1 | tail -2
+WORKDIR /app
+COPY models /app/models
+ENV PYTHONUNBUFFERED=1

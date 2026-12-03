@@ -94,7 +94,29 @@ def main(argv: list[str] | None = None) -> int:
     manifest = read_manifest(ds)
     for name, meta in manifest["files"].items():
         print(f"[pull] {name}  sha256={meta['sha256'][:16]}…  {meta['bytes']:,} bytes")
+    _upload_raw(ds, manifest)
     return 0
+
+
+def _upload_raw(ds: Dataset, manifest: dict) -> None:
+    """Raw bytes to SeaweedFS so the cluster never needs Kaggle credentials (R2)."""
+    endpoint = os.environ.get("MLFLOW_S3_ENDPOINT_URL")
+    if not endpoint:
+        print("[pull] MLFLOW_S3_ENDPOINT_URL unset — skipping S3 upload")
+        return
+    import boto3
+    from botocore.client import Config
+
+    c = boto3.client("s3", endpoint_url=endpoint, config=Config(s3={"addressing_style": "path"}))
+    try:
+        c.create_bucket(Bucket="datasets")
+    except Exception:  # noqa: BLE001 - already owned
+        pass
+    for name, meta in manifest["files"].items():
+        # manifest keys are relative to the dataset dir and may already include "raw/"
+        rel = name.split("raw/", 1)[-1] if name.startswith("raw/") else Path(name).name
+        c.upload_file(str(ds.local_dir / name), "datasets", f"{ds.key}/raw/{rel}")
+        print(f"[pull] s3://datasets/{ds.key}/raw/{rel} ({meta['bytes']:,} B)")
 
 
 if __name__ == "__main__":

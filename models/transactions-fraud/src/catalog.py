@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-DATA_ROOT = Path(__file__).resolve().parent.parent / "datasets"
+DATA_ROOT = Path(__file__).resolve().parents[3] / "datasets"   # src -> model -> models -> experiment
 
 
 class MissingTargetError(RuntimeError):
@@ -55,17 +55,30 @@ class Dataset:
 
 
 DATASETS: dict[str, Dataset] = {
-    # The dataset named in the request. No outcome column, no inter-feature signal.
+    # Card transactions (8.9M rows) with a real fraud label that ships in a SEPARATE json file.
+    # `target` is None here on purpose: the column does not exist until clean.py joins the label
+    # file on transaction id. clean.py writes the joined table with `is_fraud`, and the models read
+    # that — so the registry never claims a label the raw files do not carry.
     "transactions-fraud": Dataset(
         key="transactions-fraud",
-        ref="mohammedarfathr/transactions-fraud-dataset",
-        filename="unclean_customer_data.csv",
-        id_column="Customer_ID",
+        ref="computingvictor/transactions-fraud-datasets",
+        filename="transactions_data.csv",
+        id_column="id",
         target=None,
+        positive_label="Yes",
         notes=(
-            "10,200 x 6, no label. Feature correlations all |r| <= 0.02 — consistent with "
-            "independent random draws per column. Usable for cleaning/EDA, not for supervision."
+            "8,914,963 labelled transactions, 13,332 fraud (0.15%). Label ships in "
+            "train_fraud_labels.json as {target: {txn_id: Yes|No}}. Amount is a currency STRING "
+            "('$-77.00'). cards_data carries card_number and cvv — dropped at ingest, never bundled."
         ),
+        extra_rules={
+            "label_file": "train_fraud_labels.json",
+            "label_key": "target",
+            "positive_value": "Yes",
+            "drop_pii": ["card_number", "cvv", "address", "latitude", "longitude", "zip"],
+            "cap_rows": 2_000_000,
+            "cap_seed": 42,
+        },
     ),
 }
 

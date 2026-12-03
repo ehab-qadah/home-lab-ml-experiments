@@ -1,0 +1,28 @@
+# InferenceService for models/segmentation (KServe Standard, custom V2 predictor).
+apiVersion: serving.kserve.io/v1beta1
+kind: InferenceService
+metadata:
+  name: segmentation
+  namespace: ml-serving
+  annotations:
+    serving.kserve.io/deploymentMode: Standard
+spec:
+  predictor:
+    minReplicas: 1
+    maxReplicas: 1
+    containers:
+      - name: kserve-container
+        image: shuqba/transactions-fraud-serve:20261203
+        ports:
+          - containerPort: 8080
+            protocol: TCP
+        env:
+          - {name: MODEL_SLUG, value: "segmentation"}
+          - {name: MODEL_DIR, value: "/models/segmentation"}
+        readinessProbe:
+          httpGet: {path: /healthz, port: 8080}
+          initialDelaySeconds: 20
+          periodSeconds: 10
+        resources:
+          requests: {cpu: "500m", memory: 2Gi}
+          limits: {cpu: "2", memory: 6Gi}
