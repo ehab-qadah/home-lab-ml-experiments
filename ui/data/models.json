@@ -1,0 +1,170 @@
+{
+  "income-forecast": {
+    "model_slug": "income-forecast",
+    "task": "forecast",
+    "dataset": "berka",
+    "horizon_months": 3,
+    "metrics_named": [
+      "income",
+      "spending",
+      "surplus"
+    ],
+    "run_id": "98e8e32b6ad244f3ab8526a8dc59cfba",
+    "features": [
+      "income_lag1",
+      "income_lag2",
+      "income_lag3",
+      "income_roll3",
+      "income_roll6",
+      "month_num",
+      "n_income",
+      "n_spend",
+      "spending_lag1",
+      "spending_lag2",
+      "spending_lag3",
+      "spending_roll3",
+      "spending_roll6",
+      "surplus_lag1",
+      "surplus_lag2",
+      "surplus_lag3",
+      "surplus_roll3",
+      "surplus_roll6"
+    ],
+    "results": {
+      "income": {
+        "mae": 5573.636551594968,
+        "rmse": 14808.10326045903,
+        "r2": 0.4656441850800301,
+        "naive_mae": 8683.85529827704,
+        "mae_h1": 5580.0503486900625,
+        "mae_h2": 5516.426268020208,
+        "mae_h3": 5624.433038074632,
+        "skill_vs_naive": 0.35816105172770074
+      },
+      "spending": {
+        "mae": 7034.813570632214,
+        "rmse": 13918.772347852713,
+        "r2": 0.5067103695826648,
+        "naive_mae": 11132.095334130106,
+        "mae_h1": 6413.665984079562,
+        "mae_h2": 6940.342974785594,
+        "mae_h3": 7750.431753031482,
+        "skill_vs_naive": 0.3680602474662571
+      },
+      "surplus": {
+        "mae": 6383.652257994202,
+        "rmse": 11546.313136310057,
+        "r2": 0.0647362244491199,
+        "naive_mae": 10339.297754207762,
+        "mae_h1": 5841.83993157789,
+        "mae_h2": 6208.091202761287,
+        "mae_h3": 7101.025639643428,
+        "skill_vs_naive": 0.3825835748471157
+      }
+    },
+    "kind": "cash_flow_proxy",
+    "caveat": "income/spending here are credit-vs-debit cash flows, not salary; the forecast is conditional on behaviour staying similar",
+    "trained_at": "2026-12-03T09:13:02+00:00Z"
+  },
+  "pd-loan": {
+    "model_slug": "pd-loan",
+    "task": "classification",
+    "dataset": "berka",
+    "run_id": "b18c90d619ce485fb434551f09b198ff",
+    "target": "default within the loan term",
+    "target_definition": "loan.status in {B,D}",
+    "metrics": {
+      "roc_auc": 0.855740837241619,
+      "pr_auc": 0.6312555452511145,
+      "ks": 0.5405158936946326,
+      "brier": 0.0644642371362025,
+      "threshold": 0.06,
+      "expected_cost": 0.4706744868035191,
+      "tp": 55,
+      "fp": 111,
+      "fn": 21,
+      "tn": 495,
+      "n": 682,
+      "base_rate": 0.11143695014662756
+    },
+    "baseline_logistic": {
+      "roc_auc": 0.8242140003474031,
+      "pr_auc": 0.5790498681441825,
+      "ks": 0.5254472815702623,
+      "brier": 0.13769604037532235,
+      "threshold": 0.5,
+      "expected_cost": 0.5615835777126099,
+      "tp": 49,
+      "fp": 113,
+      "fn": 27,
+      "tn": 493,
+      "n": 682,
+      "base_rate": 0.11143695014662756
+    },
+    "beats_logistic": true,
+    "threshold_from": "cost matrix FN=10x FP",
+    "amount_is_a_feature": true,
+    "caveat": "682 loans, 76 defaults \u2014 small-sample; treat the score as a ranking aid. Amount is an input, so PD moves with the requested loan size.",
+    "trained_at": "2026-12-03T09:14:04+00:00Z"
+  },
+  "credit-score": {
+    "model_slug": "credit-score",
+    "task": "score",
+    "dataset": "berka",
+    "run_id": "c5f969e205d6471babbd1f43d5d03d55",
+    "scale": [
+      1,
+      1000
+    ],
+    "pdo": 40.0,
+    "base_score": 500.0,
+    "base_rate": 0.11143695014662756,
+    "factor": 57.70780163555854,
+    "offset": 325.11276337638685,
+    "bands": {
+      "A": "best 20%",
+      "B": "20-50%",
+      "C": "50-80%",
+      "D": "worst 20%"
+    },
+    "band_cuts": {
+      "A_min": 543.4044293892957,
+      "B_min": 500.0,
+      "C_min": 411.84067678725233
+    },
+    "band_counts": {
+      "A": 152,
+      "B": 190,
+      "C": 203,
+      "D": 137
+    },
+    "band_default_rates": {
+      "A": {
+        "n": 152,
+        "default_rate": 0.0
+      },
+      "B": {
+        "n": 190,
+        "default_rate": 0.0
+      },
+      "C": {
+        "n": 203,
+        "default_rate": 0.0
+      },
+      "D": {
+        "n": 137,
+        "default_rate": 0.5547445255474452
+      }
+    },
+    "metrics": {
+      "spearman_vs_pd": -1.0,
+      "monotone_in_pd": true
+    },
+    "derived_from": {
+      "model": "pd-loan",
+      "run_id": null
+    },
+    "caveat": "A PDO mapping of this dataset's PD, not a bureau or regulated score. Higher is better; 40 points halves the bad odds.",
+    "trained_at": "2026-12-03T09:14:06+00:00Z"
+  }
+}

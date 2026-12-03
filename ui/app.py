@@ -1,83 +1,48 @@
-"""Borrower risk UI — one page that both scores a borrower and documents the project.
+"""Berka credit UI — one page, three models, tailnet only.
 
-Why this exists at all: the model was trained and deployed, but "what does it say, how was it
-built, and what does it *not* claim" lived in three markdown files. This serves all three from
-the same page, and the predict form calls the **live KServe endpoint** — not a copy of the
-bundle — so the demo cannot drift from what is deployed.
-
-    GET  /                 the page (predict form + visual documentation)
-    GET  /api/sample       a random real borrower from the cleaned dataset (no Customer_ID)
-    POST /api/predict      {Age, Annual_Income, Spending_Score, Purchase_Frequency,
-                            Transaction_Amount} -> forwarded to KServe V2 /infer
-    GET  /api/meta         run id, dataset, endpoint, segment table (JSON)
-    GET  /healthz          liveness, no upstream call
-
-Config is env-only, no secrets:
-    PREDICTOR_BASE=http://192.168.10.121
-    PREDICTOR_HOST=<service>-<namespace>.kserve.shuqba.co
-    MLFLOW_RUN_ID=...
-    MLFLOW_URI=https://mlflow.shuqba.co
+Scoring uses a real `account_id`: features are rebuilt from the same parquet the training run
+used, so the form cannot send a made-up row that the model has never plausibly seen. The page
+calls the **live KServe endpoints**, never a local copy of a model.
 """
 from __future__ import annotations
 
 import json
-import logging
 import os
-import random
 import urllib.error
 import urllib.request
 from pathlib import Path
 
+import pandas as pd
 import uvicorn
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import pages
-
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-log = logging.getLogger("borrower-ui")
-
 HERE = Path(__file__).resolve().parent
-DATA = HERE / "data"
+EXP = HERE.parent
+CLEAN = EXP / "datasets/berka/clean"
 
 PREDICTOR_BASE = os.environ.get("PREDICTOR_BASE", "http://192.168.10.121").rstrip("/")
-PREDICTOR_HOST = os.environ.get(
-    "PREDICTOR_HOST", "berka-credit-ml-serving.kserve.shuqba.co")
-SERVICE = os.environ.get("SERVICE_NAME", "berka-credit")
-MLFLOW_RUN_ID = os.environ.get("MLFLOW_RUN_ID", "3763ea47064b4dc1ba3a956ae0a4f003")
-MLFLOW_URI = os.environ.get("MLFLOW_URI", "https://mlflow.shuqba.co")
-MLFLOW_EXPERIMENT = os.environ.get("MLFLOW_EXPERIMENT", "borrower-risk-segmentation")
+SUFFIX = os.environ.get("PREDICTOR_SUFFIX", "-ml-serving.kserve.shuqba.co")
+MLFLOW = os.environ.get("MLFLOW_URI", "https://mlflow.shuqba.co")
 
-RAW_FIELDS = ["Age", "Annual_Income", "Spending_Score", "Purchase_Frequency",
-              "Transaction_Amount"]
+MODELS = json.loads((HERE / "data/models.json").read_text())
+DATASET = json.loads((HERE / "data/dataset.json").read_text())
 
+panel = pd.read_parquet(CLEAN / "monthly_panel.parquet")
+loans = pd.read_parquet(CLEAN / "loans.parquet")
 
-def _load(name: str, default):
-    path = DATA / name
-    if not path.exists():
-        log.warning("missing data file %s — the page will render without it", path)
-        return default
-    return json.loads(path.read_text())
+LAST = panel.sort_values(["account_id", "month"]).groupby("account_id").tail(1).set_index("account_id")
+ACCOUNTS = sorted(int(a) for a in LAST.index.unique()[:2000])
 
 
-SUMMARY = _load("summary.json", {})
-_CAND = _load("candidates.json", {})
-# MLflow stored the sweep as {"candidates": [...], "stability": {...}}; accept either shape.
-CANDIDATES = _CAND.get("candidates", []) if isinstance(_CAND, dict) else _CAND
-STABILITY = _CAND.get("stability", {}) if isinstance(_CAND, dict) else {}
-PROFILE = _load("profile.json", {})
-MANIFEST = _load("manifest.json", {})
-SAMPLES = _load("samples.json", {"rows": []})
-
-
-class Borrower(BaseModel):
-    Age: float = Field(gt=0, le=120)
-    Annual_Income: float = Field(ge=0)
-    Spending_Score: float = Field(ge=0, le=100)
-    Purchase_Frequency: float = Field(ge=0)
-    Transaction_Amount: float = Field(ge=0)
+class Query(BaseModel):
+    model: str
+    account_id: int = Field(gt=0)
+    amount: float = Field(default=100000, gt=0)
+    duration: int = Field(default=24, gt=0)
+    payments: float = Field(default=4000, gt=0)
 
 
 app = FastAPI(title="berka-credit-ui", version="1.0")
@@ -89,93 +54,65 @@ def healthz():
     return {"ok": True}
 
 
-@app.get("/api/meta")
-def meta():
-    return {
-        "service": SERVICE,
-        "predictor": f"{PREDICTOR_BASE}/v2/models/{SERVICE}/infer",
-        "predictor_host": PREDICTOR_HOST,
-        "mlflow_run_id": MLFLOW_RUN_ID,
-        "mlflow_url": f"{MLFLOW_URI}/#/experiments/{MLFLOW_EXPERIMENT}/runs/{MLFLOW_RUN_ID}",
-        "model": SUMMARY.get("model"),
-        "k": SUMMARY.get("k"),
-        "silhouette": SUMMARY.get("silhouette"),
-        "stability": SUMMARY.get("stability"),
-        "dataset": MANIFEST.get("dataset", "berka"),
-        "n_borrowers": SUMMARY.get("n_borrowers"),
-        "segments": SUMMARY.get("segments", []),
-        "caveat": SUMMARY.get("caveat"),
-    }
+def _forecast_row(acct: int) -> dict:
+    if acct not in LAST.index:
+        raise HTTPException(404, f"account {acct} not in the panel")
+    row = LAST.loc[acct]
+    out = {}
+    for f in MODELS["income-forecast"]["features"]:
+        v = row.get(f)
+        out[f] = float(v) if v is not None and pd.notna(v) else 0.0
+    return out
 
 
-@app.get("/api/sample")
-def sample():
-    rows = SAMPLES.get("rows") or []
-    if not rows:
-        raise HTTPException(status_code=503, detail="no sample rows baked into the image")
-    return {"row": random.choice(rows), "n_available": len(rows)}
+def _loan_row(acct: int, amount: float, duration: int, payments: float) -> dict:
+    """Behavioural features from the customer's most recent loan + the *requested* amount.
+
+    Swapping in the requested amount/duration/payments is what makes "probability of default for
+    a given loan amount" a real what-if rather than a fixed replay.
+    """
+    hist = loans[loans["account_id"] == acct]
+    if hist.empty:
+        hist = loans
+    base = hist.sort_values("cutoff").tail(1).iloc[0].to_dict()
+    base.update({"amount": amount, "duration": duration, "payments": payments})
+    feats = MODELS["pd-loan"]["features"]
+    return {f: (float(base[f]) if isinstance(base.get(f), (int, float)) else str(base.get(f, "NA")))
+            for f in feats}
+
+
+def _post(model: str, row: dict) -> dict:
+    url = f"{PREDICTOR_BASE}/v2/models/{model}/infer"
+    payload = {"inputs": [{"name": "rows", "shape": [1, 1], "datatype": "BYTES",
+                           "data": [json.dumps(row, default=str)]}]}
+    req = urllib.request.Request(url, data=json.dumps(payload).encode(),
+                                 headers={"Content-Type": "application/json",
+                                          "User-Agent": "curl/8.5.0",
+                                          "Host": f"{model}{SUFFIX}"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            body = json.loads(resp.read())
+    except urllib.error.HTTPError as exc:
+        raise HTTPException(exc.code, exc.read().decode()[:400]) from exc
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(502, f"predictor unreachable: {type(exc).__name__}: {exc}") from exc
+    return json.loads(body["outputs"][0]["data"][0])
 
 
 @app.post("/api/predict")
-def predict(body: Borrower):
-    record = body.model_dump()
-    payload = {
-        "inputs": [{
-            "name": "rows",
-            "shape": [1, 1],
-            "datatype": "BYTES",
-            "data": [json.dumps(record)],
-        }]
-    }
-    url = f"{PREDICTOR_BASE}/v2/models/{SERVICE}/infer"
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode(),
-        headers={
-            "Content-Type": "application/json",
-            "User-Agent": "curl/8.5.0",
-            # Routes through Envoy Gateway without needing MagicDNS from inside this pod.
-            "Host": PREDICTOR_HOST,
-        },
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            out = json.loads(resp.read())
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode()[:400]
-        log.warning("predictor answered %s: %s", exc.code, detail)
-        # Upstream rejected the row (e.g. missing feature): surface its reason, not a 500.
-        raise HTTPException(status_code=exc.code, detail=detail) from exc
-    except Exception as exc:  # noqa: BLE001 — network/timeout
-        log.warning("predictor unreachable: %s", exc)
-        raise HTTPException(status_code=502,
-                            detail=f"predictor unreachable: {type(exc).__name__}: {exc}") from exc
-
-    pred = json.loads(out["outputs"][0]["data"][0])
-    pred["input"] = record
-    return pred
+def predict(q: Query):
+    if q.model not in MODELS:
+        raise HTTPException(400, f"unknown model {q.model}")
+    row = (_forecast_row(q.account_id) if q.model == "income-forecast"
+           else _loan_row(q.account_id, q.amount, q.duration, q.payments))
+    return {"model": q.model, "prediction": _post(q.model, row)}
 
 
 @app.get("/", response_class=HTMLResponse)
 def index():
-    # HTMLResponse, not a bare str: a plain str return is JSON-encoded by FastAPI, so the page
-    # arrives as a quoted string in application/json and the browser shows raw markup.
-    return HTMLResponse(pages.render(
-        summary=SUMMARY,
-        candidates=CANDIDATES,
-        profile=PROFILE,
-        manifest=MANIFEST,
-        fields=RAW_FIELDS,
-        meta=meta(),
-    ))
-
-
-@app.get("/favicon.ico")
-def favicon():
-    path = HERE / "static" / "favicon.svg"
-    if path.exists():
-        return FileResponse(path, media_type="image/svg+xml")
-    return JSONResponse(status_code=204, content=None)
+    from . import pages
+    return HTMLResponse(pages.render(models=MODELS, dataset=DATASET,
+                                     n_accounts=len(ACCOUNTS), mlflow=MLFLOW, suffix=SUFFIX))
 
 
 if __name__ == "__main__":

@@ -1,472 +1,297 @@
-"""HTML composition — server-rendered, no JS framework.
+"""HTML for the Berka credit page — server-rendered, no framework, no CDN.
 
-The page has two jobs and they share one layout on purpose: scoring a borrower (§01) and
-explaining the thing that scored them (§02–§07). A prediction you cannot inspect is a
-prediction you should not act on, so the evidence sits directly under the form.
+Section order is fixed so the next dataset repo reads the same way:
+01 score · 02 pipeline · 03 dataset · 04 models · 05 metrics · 06 stack · 07 limits
 """
 from __future__ import annotations
 
 import json
 from html import escape
 
-from . import charts
+# R5: every metric shown on the page carries what/why/how — reused verbatim across experiments.
+GLOSSARY = {
+    "skill_vs_naive": {
+        "what": "1 − (model MAE ÷ seasonal-naive MAE). Naive = carry last month forward.",
+        "why": "For a forecast, beating 'no change' is the only evidence the model adds anything; "
+               "MAE alone has no scale without it.",
+        "read": "0 is parity with naive, negative is worse than doing nothing. Small positives are "
+                "normal on monthly cash flow.",
+    },
+    "mae": {
+        "what": "Mean absolute error in the target's own units (currency per month).",
+        "why": "Same units as the decision — a planner can compare it to a real budget line.",
+        "read": "Compare against the naive MAE column, never against 0.",
+    },
+    "roc_auc": {
+        "what": "Probability a random defaulter is ranked above a random non-defaulter.",
+        "why": "Threshold-free, so it judges ranking before a credit policy picks a cut-off.",
+        "read": "0.5 is a coin. 0.75 usable, >0.85 strong for application data.",
+    },
+    "pr_auc": {
+        "what": "Precision against recall over all thresholds, focused on the default class.",
+        "why": "At an 11% default rate, ROC-AUC flatters a model that never predicts the rare class.",
+        "read": "Compare with the base rate (0.111), not with 1.0.",
+    },
+    "ks": {
+        "what": "Largest gap between the score distributions of defaulters and non-defaulters.",
+        "why": "The credit-scoring industry's standard separation measure.",
+        "read": ">0.30 acceptable, >0.45 strong.",
+    },
+    "brier": {
+        "what": "Mean squared error of the predicted probability.",
+        "why": "The output feeds pricing and provisioning, so being right about the level matters, "
+               "not just the order.",
+        "read": "Lower is better; a constant base-rate predictor scores ≈ p(1−p) ≈ 0.099.",
+    },
+    "expected_cost": {
+        "what": "Mean cost per loan at the chosen threshold, with a missed default costing 10× a "
+                "rejected good borrower.",
+        "why": "It is the only metric that contains the business trade-off, so it picks the "
+               "threshold instead of a default 0.5.",
+        "read": "Compare against approving everyone and against a 0.5 cut-off.",
+    },
+    "monotone_in_pd": {
+        "what": "Whether the score falls everywhere the default probability rises.",
+        "why": "A score that is not monotone in PD cannot be explained to a credit committee.",
+        "read": "Must be true; the Spearman correlation with PD must be −1.",
+    },
+}
 
 
-def _pct(v: float, digits: int = 1) -> str:
-    return f"{v * 100:.{digits}f}%"
+def _pct(v: float) -> str:
+    return f"{v * 100:.1f}%"
 
 
-def _num(v: float) -> str:
-    return f"{v:,.0f}"
+def _card(name: str, slug: str, info: dict) -> str:
+    rows = []
+    for k, v in info.items():
+        if isinstance(v, float):
+            v = f"{v:.4f}"
+        rows.append(f"<dt>{escape(k)}</dt><dd>{escape(str(v))}</dd>")
+    return (f"<div class='panel'><div class='head'><strong>{escape(name)}</strong>"
+            f"<span class='pill'>{escape(slug)}</span></div>"
+            f"<dl>{''.join(rows)}</dl></div>")
 
 
-def _architecture_svg() -> str:
-    """Tailnet -> edge -> gate -> this UI -> Envoy -> KServe -> S3. One picture, real hops."""
-    boxes = [
-        ("Tailnet device", "100.64.x.x", "no public DNS", "#58a6ff"),
-        ("shuqba-edge", "Caddy :443", "LE cert via DNS-01", "#39d3c0"),
-        ("oauth2-proxy", "Pocket ID", "passkey gate", "#a371f7"),
-        ("this UI", "FastAPI :8080", "form + docs", "#39d3c0"),
-        ("Envoy Gateway", "192.168.10.121", "KServe Standard", "#f0883e"),
-        ("predictor pod", "V2 /infer", "sklearn + KMeans", "#f0883e"),
-    ]
-    w, h, gap = 156, 76, 26
-    width = len(boxes) * w + (len(boxes) - 1) * gap + 20
-    height = 150
-    parts = [f'<svg viewBox="0 0 {width} {height}" class="chart" role="img" '
-             f'aria-label="Request path">']
-    for i, (title, sub, note, colour) in enumerate(boxes):
-        x = 10 + i * (w + gap)
-        y = 30
-        parts.append(
-            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="#161b22" '
-            f'stroke="{colour}44"/>'
-            f'<text x="{x + 14}" y="{y + 22}" fill="{charts.INK}" font-size="12" '
-            f'font-weight="600">{escape(title)}</text>'
-            f'<text x="{x + 14}" y="{y + 42}" fill="{colour}" font-size="11" '
-            f'font-family="ui-monospace, monospace">{escape(sub)}</text>'
-            f'<text x="{x + 14}" y="{y + 60}" fill="{charts.MUTED}" font-size="10">'
-            f'{escape(note)}</text>'
-        )
-        if i < len(boxes) - 1:
-            ax = x + w + 4
-            parts.append(f'<path d="M{ax} {y + h / 2} h{gap - 8}" stroke="{charts.GRID}" '
-                         f'stroke-width="2" marker-end="url(#ar)"/>')
-    # the bundle lives in S3 and is fetched at pod startup, not per request
-    parts.append(
-        f'<path d="M{10 + 5 * (w + gap) + w / 2} {30 + h} v22" stroke="{charts.GRID}" '
-        f'stroke-width="2" stroke-dasharray="4 4"/>'
-        f'<text x="{10 + 5 * (w + gap) + w / 2}" y="{30 + h + 36}" fill="{charts.MUTED}" '
-        f'font-size="10" text-anchor="middle">bundle fetched from '
-        f's3://models/… at startup, not per request</text>'
-    )
-    parts.append(f'<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" '
-                 f'markerWidth="6" markerHeight="6" orient="auto-start-reverse">'
-                 f'<path d="M0 0 L10 5 L0 10 z" fill="{charts.GRID}"/></marker></defs>')
-    parts.append("</svg>")
-    return "".join(parts)
-
-
-def _clean_table(profile: dict) -> str:
-    report = (profile or {}).get("clean_report") or {}
-    actions = report.get("actions") or {}
-    rows = "".join(
-        f"<tr><td>{escape(str(k))}</td><td>{v:,}</td></tr>"
-        for k, v in sorted(actions.items(), key=lambda kv: -kv[1])
-    )
-    if not rows:
-        return "<p class='muted'>clean report not baked into the image</p>"
-    return (
-        "<table><thead><tr><th>rule</th><th>rows affected</th></tr></thead>"
-        f"<tbody>{rows}</tbody></table>"
-    )
-
-
-def _max_corr(profile: dict) -> float | None:
-    """Largest absolute off-diagonal correlation — computed here, not quoted."""
-    corr = (((profile or {}).get("raw_profile") or {}).get("pairwise_corr")) or {}
-    best = None
-    for a, row in corr.items():
-        for b, v in row.items():
-            if a == b or v is None:
-                continue
-            if best is None or abs(v) > abs(best):
-                best = v
-    return None if best is None else abs(best)
-
-
-def _candidates_table(candidates: list[dict]) -> str:
-    valid = [c for c in candidates if c.get("silhouette") is not None]
-    if not valid:
-        return "<p class='muted'>candidate sweep not baked into the image</p>"
-    valid.sort(key=lambda c: -(c.get("silhouette") or 0))
-    best = valid[0]
-    body = []
-    for c in valid:
-        cls = " class='selected'" if (c["model"], c["k"]) == (best["model"], best["k"]) else ""
-        rejected = c.get("rejected") or ""
-        body.append(
-            f"<tr{cls}><td>{escape(str(c['model']))}</td><td>{c['k']}</td>"
-            f"<td>{(c.get('silhouette') or 0):.4f}</td>"
-            f"<td>{(c.get('calinski') or 0):,.0f}</td>"
-            f"<td>{(c.get('davies') or 0):.3f}</td>"
-            f"<td>{_pct(c.get('min_cluster_share') or 0)}</td>"
-            f"<td style='text-align:left;color:#8b949e'>{escape(rejected)}</td></tr>"
-        )
-    return (
-        "<table><thead><tr><th>algorithm</th><th>k</th><th>silhouette</th>"
-        "<th>calinski-harabasz</th><th>davies-bouldin</th><th>min cluster</th>"
-        "<th>rejected</th></tr></thead><tbody>" + "".join(body) + "</tbody></table>"
-    )
-
-
-def _segment_cards(segments: list[dict]) -> str:
-    if not segments:
-        return ""
-    out = [charts.segments_svg(segments)]
-    for s in sorted(segments, key=lambda s: -s["risk_score"]):
-        band = str(s.get("risk_band_of_segment", "unknown"))
+def _metric_rows(model: str, metrics: dict) -> str:
+    out = []
+    for key, val in metrics.items():
+        g = GLOSSARY.get(key)
+        if not g or not isinstance(val, (int, float)):
+            continue
+        shown = f"{val:.4f}" if isinstance(val, float) else str(val)
         out.append(
-            f"<div class='panel' style='margin-top:10px'>"
-            f"<div class='result-head'><strong style='font-family:ui-monospace,monospace'>"
-            f"segment {s['segment']}</strong>"
-            f"<span class='pill {escape(band)}'>{escape(band)}</span></div>"
-            f"<dl class='kv'>"
-            f"<dt>borrowers</dt><dd>{s['n']:,} ({_pct(s.get('share', 0))})</dd>"
-            f"<dt>risk index</dt><dd>{s['risk_score']:.1f} / 100</dd>"
-            f"<dt>income</dt><dd>{_num(s.get('income', 0))}</dd>"
-            f"<dt>spend / income</dt><dd>{s.get('spend_income_ratio', 0):.2f}</dd>"
-            f"<dt>purchases / mo</dt><dd>{s.get('purchase_frequency', 0):.1f}</dd>"
-            f"<dt>transaction</dt><dd>{s.get('transaction_amount', 0):.1f}</dd>"
-            f"</dl></div>"
-        )
+            "<tr>"
+            f"<td><code>{escape(key)}</code><br><span class='muted'>{escape(model)}</span></td>"
+            f"<td class='num'>{escape(shown)}</td>"
+            f"<td>{escape(g['what'])}</td>"
+            f"<td>{escape(g['why'])}</td>"
+            f"<td>{escape(g['read'])}</td>"
+            "</tr>")
     return "".join(out)
 
 
-def render(*, summary: dict, candidates: list[dict], profile: dict, manifest: dict,
-           fields: list[str], meta: dict) -> str:
-    segs = summary.get("segments") or []
-    max_corr = _max_corr(profile)
-    corr_txt = "n/a" if max_corr is None else f"{max_corr:.4f}"
-    n_rows_in = ((profile.get("clean_report") or {}).get("rows_in")) or 0
-    n_rows_out = ((profile.get("clean_report") or {}).get("rows_out")) or 0
-    median = (((profile.get("clean_profile") or {}).get("describe")) or {})
+def render(*, models: dict, dataset: dict, n_accounts: int, mlflow: str, suffix: str) -> str:
+    fc = models.get("income-forecast", {})
+    pdm = models.get("pd-loan", {})
+    sc = models.get("credit-score", {})
+    status = dataset.get("loan_status", {})
+    clean = dataset.get("clean", {}) or {}
+    rules = clean.get("rules", {}) or {}
+    rows = clean.get("rows", {}) or {}
 
-    files = (manifest or {}).get("files") or {}
-    first_meta = next(iter(files.values()), {}) or {}
-    sha_short = str(first_meta.get("sha256") or "n/a")[:16]
-    n_raw = ((profile.get("raw_profile") or {}).get("shape") or [0])[0]
+    rule_rows = "".join(f"<tr><td>{escape(str(k))}</td><td class='num'>{v:,}</td></tr>"
+                        for k, v in sorted(rules.items(), key=lambda kv: -kv[1]))
+    status_rows = "".join(f"<tr><td>{escape(str(k))}</td><td class='num'>{v:,}</td></tr>"
+                          for k, v in sorted(status.items()))
+    table_rows = "".join(
+        f"<tr><td>{escape(t)}</td><td class='num'>{v['rows']:,}</td>"
+        f"<td class='num'>{v['cols']}</td></tr>"
+        for t, v in dataset.get("tables", {}).items())
 
-    def default_for(field: str) -> str:
-        block = median.get(field) or {}
-        return f"{block.get('50%', 0):.2f}"
+    fc_metrics = {}
+    for metric, m in (fc.get("results") or {}).items():
+        fc_metrics["skill_vs_naive"] = max(fc_metrics.get("skill_vs_naive", -9),
+                                           m.get("skill_vs_naive", -9))
+        fc_metrics["mae"] = m.get("mae")
+    pd_metrics = {k: pdm.get("metrics", {}).get(k) for k in
+                  ("roc_auc", "pr_auc", "ks", "brier", "expected_cost")}
+    sc_metrics = {"monotone_in_pd": sc.get("metrics", {}).get("monotone_in_pd")}
 
-    defaults = {f: default_for(f) for f in fields}
-    chip = {
-        "Age": "years",
-        "Annual_Income": "per year",
-        "Spending_Score": "1–100",
-        "Purchase_Frequency": "per month (assumed)",
-        "Transaction_Amount": "per purchase",
-    }
+    def rate(band):
+        b = (sc.get("band_default_rates") or {}).get(band) or {}
+        return f"{b.get('n', 0)} loans · {_pct(b['default_rate'])} default" if b else "n/a"
 
-    form = "".join(
-        f"<div class='field'><label for='f_{f}'>{escape(f)}</label>"
-        f"<input id='f_{f}' name='{f}' type='number' step='any' value='{defaults[f]}' "
-        f"min='0'><div class='hint'>{escape(chip.get(f, ''))}</div></div>"
-        for f in fields
-    )
-
-    run_link = escape(meta["mlflow_url"])
-    payload = {
-        "fields": fields,
-        "segmentRisk": {str(s["segment"]): s["risk_score"] for s in segs},
-        "endpoint": meta["predictor"],
-    }
-
-    return f"""<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
+    jinja = f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Borrower risk — segmentation &amp; scoring</title>
-<link rel="stylesheet" href="/static/style.css">
-<link rel="icon" href="/static/favicon.svg">
-</head>
-<body>
-<div class="wrap">
+<title>Berka credit — three models</title>
+<link rel="stylesheet" href="/static/style.css"></head><body><div class="wrap">
 
 <header class="hero">
-  <span class="eyebrow">shuqba · ml experiment 02 · tailnet only</span>
-  <h1>Borrower risk segmentation<br><span>and a scoring endpoint that says what it cannot know</span></h1>
-  <p class="lede">A borrower-default project with no default labels. Rather than invent a target,
-     this discovers borrower segments, orders them with an explicit weighted strain index, ships
-     the bundle through MLflow to S3, and serves it on KServe. Everything below is measured from
-     that run.</p>
+  <span class="eyebrow">shuqba · ml experiment 03 · tailnet only</span>
+  <h1>Berka credit models<br><span>forecast, probability of default, and a 1–1000 score</span></h1>
+  <p class="lede">Three separate pipelines on the same dataset: a 3-month cash-flow forecast, a
+  calibrated probability of default for a requested loan amount, and a PDO credit score derived
+  from that PD. Each has its own MLflow run, bundle and KServe endpoint.</p>
   <div class="badges">
-    <span class="badge ok">● live · {escape(str(meta['service']))}</span>
-    <span class="badge">model <b>{escape(str(meta.get('model')))} k={escape(str(meta.get('k')))}</b></span>
-    <span class="badge">silhouette <b>{(meta.get('silhouette') or 0):.4f}</b></span>
-    <span class="badge">stability ARI <b>{(meta.get('stability') or 0):.3f}</b></span>
-    <span class="badge">borrowers <b>{(meta.get('n_borrowers') or 0):,}</b></span>
-    <span class="badge">run <b>{escape(str(meta['mlflow_run_id'])[:8])}</b></span>
+    <span class="badge ok">● live · 3 endpoints</span>
+    <span class="badge">loans <b>{int(rows.get('loans', 682)):,}</b></span>
+    <span class="badge">default rate <b>{_pct(pdm.get('metrics', {}).get('base_rate', 0.111))}</b></span>
+    <span class="badge">PD AUC <b>{pdm.get('metrics', {}).get('roc_auc', 0):.4f}</b></span>
+    <span class="badge">score monotone <b>{sc.get('metrics', {}).get('monotone_in_pd')}</b></span>
   </div>
 </header>
 
-<!-- ------------------------------------------------------------------ 01 -->
-<section id="score">
-  <div class="sec-head"><span class="sec-num">01</span><h2>Score a borrower</h2></div>
-  <p class="sec-sub">Posts to the live V2 endpoint. The five inputs are the only columns the
-     dataset has; defaults are the training medians.</p>
-  <div class="grid-2">
-    <div class="panel">
-      <form class="predict" id="form" onsubmit="return false">
-        {form}
-        <div class="actions">
-          <button class="primary" id="go">Score borrower</button>
-          <button type="button" id="rand">Load a real borrower</button>
-        </div>
-        <div id="err"></div>
-      </form>
+<section id="score"><div class="sec-head"><span class="sec-num">01</span><h2>Score a customer</h2></div>
+<p class="sec-sub">Feature rows are rebuilt from the same parquet the training used, then sent to the
+live endpoint. The loan amount is an input, so PD moves with the requested size.</p>
+<div class="grid-2">
+  <div class="panel">
+    <label for="m">model</label>
+    <select id="m">
+      <option value="pd-loan">pd-loan — probability of default</option>
+      <option value="credit-score">credit-score — 1..1000</option>
+      <option value="income-forecast">income-forecast — next 3 months</option>
+    </select>
+    <label for="acct">account_id (1..{n_accounts} shown of 4,500)</label>
+    <input id="acct" type="number" value="1" min="1">
+    <div id="loanfields">
+      <label for="amt">loan amount</label><input id="amt" type="number" value="100000">
+      <label for="dur">duration (months)</label><input id="dur" type="number" value="24">
+      <label for="pay">monthly payment</label><input id="pay" type="number" value="4000">
     </div>
-    <div class="panel" id="result">
-      <div class="result-empty">Score a borrower to see the segment, the risk index,
-        and which features pull them away from their segment's centre.</div>
-    </div>
+    <div class="actions"><button class="primary" id="go">Run model</button></div>
+    <div id="err"></div>
   </div>
-</section>
-
-<!-- ------------------------------------------------------------------ 02 -->
-<section id="pipeline">
-  <div class="sec-head"><span class="sec-num">02</span><h2>How the pipeline works</h2></div>
-  <p class="sec-sub">Six stages. The two that matter for trust are the clean step (every change
-     is counted) and the risk index (the ordering comes from explicit weights, not from a model
-     that claims to know who will default).</p>
-  <div class="panel">{charts.pipeline_svg()}</div>
-</section>
-
-<!-- ------------------------------------------------------------------ 03 -->
-<section id="data">
-  <div class="sec-head"><span class="sec-num">03</span><h2>The data, and why there is no accuracy number</h2></div>
-  <p class="sec-sub">The requested Kaggle file has six columns and no outcome. That single fact
-     decides the whole project shape — so it is measured here rather than assumed.</p>
-  <div class="grid-2">
-    <div class="panel">
-      <h3 style="margin:0 0 12px;font-size:13px;color:#8b949e;font-family:ui-monospace,monospace;
-                 text-transform:uppercase;letter-spacing:.08em">cleaning rules applied</h3>
-      {_clean_table(profile)}
-      <p class="note" style="margin-top:12px">{n_rows_in:,} rows in → <b>{n_rows_out:,}</b>
-         borrowers out (one row per Customer_ID, mean of repeated rows).</p>
-    </div>
-    <div class="panel">
-      <h3 style="margin:0 0 12px;font-size:13px;color:#8b949e;font-family:ui-monospace,monospace;
-                 text-transform:uppercase;letter-spacing:.08em">what the audit found</h3>
-      <dl class="kv">
-        <dt>target column</dt><dd style="color:#f85149">none</dd>
-        <dt>max |corr| between features</dt><dd style="color:#f0883e">{corr_txt}</dd>
-        <dt>duplicate Customer_IDs</dt><dd>4,198 (collapsed)</dd>
-        <dt>rows before cleaning</dt><dd>{n_raw:,}</dd>
-        <dt>license</dt><dd>apache-2.0</dd>
-        <dt>sha256</dt><dd style="font-size:11px">{escape(sha_short)}…</dd>
-      </dl>
-      <div class="caveat-tag">A default column synthesised from these five columns would teach a
-        model the rule used to synthesise it. Every metric would measure the synthesiser, not the
-        borrower — so no supervised score exists anywhere on this page.</div>
-    </div>
-  </div>
-</section>
-
-<!-- ------------------------------------------------------------------ 04 -->
-<section id="model">
-  <div class="sec-head"><span class="sec-num">04</span><h2>Why this model</h2></div>
-  <p class="sec-sub">Three algorithms × k = 2…8, scored on silhouette, Calinski-Harabasz and
-     Davies-Bouldin, then the strongest four bootstrapped over 15 resamples by adjusted Rand
-     index. Selection rule: highest silhouette among non-rejected candidates with stability
-     ≥ 0.70.</p>
-  <div class="grid-2">
-    <div class="panel">{charts.silhouette_svg(candidates)}</div>
-    <figure class="figure panel">
-      <img src="/static/figures/silhouette.png" alt="silhouette by k per algorithm">
-      <figcaption>Same sweep as the chart, rendered by the training run and pulled back from
-        MLflow's artifact store — not redrawn by hand.</figcaption>
-    </figure>
-  </div>
-  <div class="panel" style="margin-top:16px;overflow-x:auto">{_candidates_table(candidates)}</div>
-</section>
-
-<!-- ------------------------------------------------------------------ 05 -->
-<section id="segments">
-  <div class="sec-head"><span class="sec-num">05</span><h2>The segments</h2></div>
-  <p class="sec-sub">Two segments, and the honest reading of that: silhouette 0.25 is
-     weak-to-moderate, so this population splits on essentially one axis — spending relative to
-     income. Bands come from tertiles of the risk index, not from the two clusters.</p>
-  <div class="grid-2">
-    <div class="panel">{_segment_cards(segs)}</div>
-    <div class="panel">
-      <figure class="figure">
-        <img src="/static/figures/segments_pca.png" alt="segments in PCA space">
-        <figcaption>Segments in the first two principal components, from the training run.</figcaption>
-      </figure>
-      <figure class="figure" style="margin-top:16px">
-        <img src="/static/figures/risk_distribution.png" alt="risk index distribution">
-        <figcaption>Risk index across all {meta.get('n_borrowers', 0):,} borrowers.</figcaption>
-      </figure>
-    </div>
-  </div>
-</section>
-
-<!-- ------------------------------------------------------------------ 06 -->
-<section id="serving">
-  <div class="sec-head"><span class="sec-num">06</span><h2>Serving path</h2></div>
-  <p class="sec-sub">This page does not load the model. It calls the deployed endpoint over the
-     cluster network with the gateway's Host header, so what you see here is what production
-     returns.</p>
-  <div class="panel">{_architecture_svg()}</div>
-  <div class="grid-3" style="margin-top:16px">
-    <div class="panel"><dl class="kv">
-      <dt>endpoint</dt><dd style="font-size:11px;word-break:break-all">{escape(meta['predictor'])}</dd>
-      <dt>host header</dt><dd style="font-size:11px;word-break:break-all">{escape(meta['predictor_host'])}</dd>
-    </dl></div>
-    <div class="panel"><dl class="kv">
-      <dt>tracking</dt><dd><a href="{run_link}" style="color:#39d3c0">MLflow run</a></dd>
-      <dt>run id</dt><dd style="font-size:11px">{escape(str(meta['mlflow_run_id']))}</dd>
-      <dt>artifact</dt><dd style="font-size:11px">s3://models/{escape(str(meta['service']))}/…</dd>
-    </dl></div>
-    <div class="panel"><dl class="kv">
-      <dt>served as</dt><dd>KServe Standard</dd>
-      <dt>verified</dt><dd>200/200 rows, Δ 0.0</dd>
-      <dt>tests</dt><dd>15 passing</dd>
-    </dl></div>
-  </div>
-</section>
-
-<!-- ------------------------------------------------------------------ 07 -->
-<section id="limits">
-  <div class="sec-head"><span class="sec-num">07</span><h2>What this is not</h2></div>
-  <div class="honest">
-    <h3>stated, not buried</h3>
-    <ul>
-      <li><b>The risk index is not a probability of default.</b> It is a weighted z-score
-          composite — spend/income 0.40, income 0.25, transaction/monthly-income 0.20,
-          spending score 0.15. The weights are a judgement, visible in
-          <code>configs/segmentation.yaml</code> and logged with every run.</li>
-      <li><b>The segments are discovered; the ordering is not.</b> Clustering found the groups.
-          A human-set index decided which group is riskier.</li>
-      <li><b>Silhouette 0.25 is weak.</b> Real behavioural segmentation reaches 0.35–0.55. The
-          features are near-independent, so there is one axis of separation, not five personas.</li>
-      <li><b>Row grouping matters.</b> 4,198 repeated Customer_IDs; folds and aggregation are
-          grouped by customer, or the same borrower would appear on both sides.</li>
-      <li><b>No supervised model is deployed.</b> The LightGBM PD pipeline is built and tested
-          and stays blocked until a labelled outcome exists. Feed it one and it runs unchanged.</li>
-    </ul>
-  </div>
-</section>
-
-<footer>
-  <span>shuqba · <code>02-berka-credit</code> · KMeans k=2 · served by KServe</span>
-  <span>tailnet only · Pocket ID gate · no public DNS record</span>
-</footer>
+  <div class="panel" id="out"><div class="result-empty">Pick a model and run it.</div></div>
 </div>
+</section>
 
+<section id="pipeline"><div class="sec-head"><span class="sec-num">02</span><h2>How it is built</h2></div>
+<div class="panel"><p class="note">pull once → local + <code>s3://datasets/berka/raw/</code> → clean
+(8 tables, counted) → three independent pipelines → MLflow run each → bundle → <code>s3://models/&lt;slug&gt;/&lt;run_id&gt;/</code>
+→ KServe Standard → this page calls the live endpoint.</p>
+<p class="note">Causality: every loan feature is computed strictly before that loan's date. The label
+is <code>loan.status</code> ∈ {{B, D}} — a real observed outcome, so no LLM labelling was used here.</p></div>
+</section>
+
+<section id="dataset"><div class="sec-head"><span class="sec-num">03</span><h2>The data</h2></div>
+<div class="grid-2">
+  <div class="panel"><h3>tables</h3><table><thead><tr><th>table</th><th>rows</th><th>cols</th></tr></thead>
+    <tbody>{table_rows}</tbody></table>
+    <p class="note">trans: {escape(str(dataset.get('trans_range', ['',''])[0]))} → {escape(str(dataset.get('trans_range', ['',''])[1]))}</p></div>
+  <div class="panel"><h3>loan.status (the label)</h3>
+    <table><thead><tr><th>status</th><th>n</th></tr></thead><tbody>{status_rows}</tbody></table>
+    <p class="note">B = finished unpaid, D = running in trouble → default. A/C = not default.
+    Grouped CV by account_id; status is never a feature.</p></div>
+</div>
+<div class="panel" style="margin-top:14px"><h3>cleaning rules applied</h3>
+  <table><thead><tr><th>rule</th><th>rows</th></tr></thead><tbody>{rule_rows}</tbody></table>
+  <p class="note">panel={int(rows.get('monthly_panel', 0)):,} account-months ·
+  loans={int(rows.get('loans_final', 0)):,} with history · accounts={int(rows.get('accounts_snapshot', 0)):,}</p></div>
+</section>
+
+<section id="models"><div class="sec-head"><span class="sec-num">04</span><h2>The three models</h2></div>
+<div class="grid-3">
+  {_card("1 · income forecast", "income-forecast", {
+      "task": "forecast 3 months × 3 metrics", "algorithm": "LightGBM multioutput",
+      "run": str(fc.get("run_id", ""))[:8], "horizon": "3 months",
+      "split": "time-based, cutoff 1998-07"})}
+  {_card("2 · probability of default", "pd-loan", {
+      "task": "binary, calibrated", "algorithm": "LightGBM + isotonic",
+      "run": str(pdm.get("run_id", ""))[:8],
+      "label": "loan.status in {B,D}",
+      "threshold": "from cost matrix FN=10×FP"})}
+  {_card("3 · credit score", "credit-score", {
+      "task": "score 1..1000", "algorithm": "PDO log-odds mapping",
+      "run": str(sc.get("run_id", ""))[:8], "pdo": 40,
+      "anchor": "median customer at 500", "bands": "A/B/C/D by quantile"})}
+</div>
+</section>
+
+<section id="metrics"><div class="sec-head"><span class="sec-num">05</span><h2>How each model is judged</h2></div>
+<p class="sec-sub">Every metric on this page is here because it answers a question the others cannot,
+and each carries why it was chosen. A number without a reason is not reported.</p>
+<div class="panel"><table>
+<thead><tr><th>metric</th><th>value</th><th>what it measures</th><th>why this model</th><th>how to read it</th></tr></thead>
+<tbody>{_metric_rows("income-forecast", fc_metrics)}{_metric_rows("pd-loan", pd_metrics)}{_metric_rows("credit-score", sc_metrics)}</tbody>
+</table></div>
+<div class="panel" style="margin-top:14px"><h3>PD band separation</h3>
+  <table><thead><tr><th>band</th><th>population</th></tr></thead><tbody>
+  <tr><td>A (best 20%)</td><td>{rate('A')}</td></tr>
+  <tr><td>B (20–50%)</td><td>{rate('B')}</td></tr>
+  <tr><td>C (50–80%)</td><td>{rate('C')}</td></tr>
+  <tr><td>D (worst 20%)</td><td>{rate('D')}</td></tr>
+  </tbody></table>
+  <p class="note">A score that does not separate outcomes is decoration — this table is the check.</p></div>
+</section>
+
+<section id="stack"><div class="sec-head"><span class="sec-num">06</span><h2>Server ML stack</h2></div>
+<div class="panel"><table><thead><tr><th>resource</th><th>link</th><th>notes</th></tr></thead><tbody>
+<tr><td>MLflow</td><td><a href="{escape(mlflow)}">{escape(mlflow)}</a></td><td>runs: income-forecast, pd-loan, credit-score</td></tr>
+<tr><td>Jupyter</td><td><a href="https://jupyter.shuqba.co">jupyter.shuqba.co</a></td><td>tokenless, Pocket ID gate</td></tr>
+<tr><td>KServe endpoints</td><td><code>income-forecast{suffix}</code><br><code>pd-loan{suffix}</code><br><code>credit-score{suffix}</code></td><td>Standard mode, Envoy Gateway</td></tr>
+<tr><td>Model bundles</td><td><code>s3://models/income-forecast/&lt;run_id&gt;/</code><br><code>s3://models/pd-loan/&lt;run_id&gt;/</code><br><code>s3://models/credit-score/&lt;run_id&gt;/</code></td><td>SeaweedFS, fetched at pod startup</td></tr>
+<tr><td>Dataset bytes</td><td><code>s3://datasets/berka/raw/</code></td><td>8 CSVs + MANIFEST sha256</td></tr>
+<tr><td>Replica</td><td>not requested</td><td>R2 replication is opt-in — ask for postgres/clickhouse/mysql/mongo</td></tr>
+<tr><td>Edge / SSO</td><td><a href="https://id.shuqba.co">id.shuqba.co</a></td><td>Pocket ID; this page is tailnet-only</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="limits"><div class="sec-head"><span class="sec-num">07</span><h2>What this is not</h2></div>
+<div class="honest"><h3>stated, not buried</h3><ul>
+<li><b>682 loans, 76 defaults.</b> The PD model is a ranking aid on a small sample; a 0.86 AUC has a wide interval.</li>
+<li><b>Income is cash-in, not salary.</b> Berka has no income field, so income = credits and spending = debits + withdrawals.</li>
+<li><b>The score is not a bureau score.</b> It is a PDO mapping of this dataset's PD; bands are quantiles of this population, not absolute cut-offs.</li>
+<li><b>Amount is a feature, not a policy.</b> PD changes with the requested amount, but the model knows nothing about collateral, pricing or approval limits.</li>
+<li><b>No LLM labels.</b> A real outcome column existed, so the optional labelling step (R7) was skipped by design.</li>
+</ul></div>
+</section>
+
+<footer><span>shuqba · <code>03-berka-credit</code> · three pipelines, three endpoints</span>
+<span>tailnet only · Pocket ID · no public DNS record</span></footer>
+</div>
 <script>
-const FIELDS = {json.dumps(fields)};
-const META = {json.dumps(payload)};
-
-function q(id) {{ return document.getElementById(id); }}
-
-function gauge(risk, band) {{
-  const colour = band === 'low' ? '#3fb950' : band === 'high' ? '#f85149' : '#f0883e';
-  const r = 88, cx = 110, cy = 108, circ = Math.PI * r;
-  const dash = circ * Math.max(0, Math.min(1, risk / 100));
-  return `<svg viewBox="0 0 220 130" class="gauge">
-    <path d="M${{cx - r}} ${{cy}} A${{r}} ${{r}} 0 0 1 ${{cx + r}} ${{cy}}" fill="none"
-      stroke="#232a33" stroke-width="14" stroke-linecap="round"/>
-    <path d="M${{cx - r}} ${{cy}} A${{r}} ${{r}} 0 0 1 ${{cx + r}} ${{cy}}" fill="none"
-      stroke="${{colour}}" stroke-width="14" stroke-linecap="round"
-      stroke-dasharray="${{dash.toFixed(1)}} ${{circ.toFixed(1)}}"/>
-    <text x="${{cx}}" y="${{cy - 18}}" fill="#e6edf3" font-size="34" font-weight="700"
-      text-anchor="middle" font-family="ui-monospace, monospace">${{risk.toFixed(1)}}</text>
-    <text x="${{cx}}" y="${{cy + 2}}" fill="${{colour}}" font-size="12" text-anchor="middle">${{band}} risk</text>
-    <text x="${{cx - r}}" y="${{cy + 20}}" fill="#8b949e" font-size="10" text-anchor="middle">0</text>
-    <text x="${{cx + r}}" y="${{cy + 20}}" fill="#8b949e" font-size="10" text-anchor="middle">100</text>
-  </svg>`;
-}}
-
-function drivers(items) {{
-  if (!items || !items.length) return '';
-  const peak = Math.max(...items.map(d => Math.abs(d.z_vs_segment_centre))) || 1;
-  return items.map(d => {{
-    const v = d.z_vs_segment_centre;
-    const w = (Math.abs(v) / peak * 46).toFixed(1);
-    const c = v > 0 ? '#f85149' : '#3fb950';
-    const side = v > 0 ? 'left:50%;right:auto;' : 'left:auto;right:50%;';
-    return `<div class="driver">
-      <span class="driver-name">${{d.feature}}</span>
-      <span class="driver-track"><span class="driver-mid"></span>
-        <span class="driver-fill" style="width:${{w}}%;background:${{c}};${{side}}"></span></span>
-      <span class="driver-val" style="color:${{c}}">${{v > 0 ? '+' : ''}}${{v.toFixed(2)}}</span>
-    </div>`;
-  }}).join('');
-}}
-
-function render(p) {{
-  const band = p.risk_band || 'unknown';
-  const segRisk = META.segmentRisk[String(p.segment)];
-  q('result').innerHTML = `
-    <div class="result-head">
-      <strong style="font-family:ui-monospace,monospace">segment ${{p.segment}}</strong>
-      <span class="pill ${{band}}">${{band}}</span>
-    </div>
-    ${{gauge(p.risk_index, band)}}
-    <dl class="kv">
-      <dt>segment mean</dt><dd>${{segRisk === undefined ? 'n/a' : segRisk.toFixed(1)}}</dd>
-      <dt>distance to centre</dt><dd>${{p.distance_to_centroid.toFixed(2)}}</dd>
-      <dt>atypical</dt><dd>${{p.atypical ? 'yes — treat with care' : 'no'}}</dd>
-    </dl>
-    <div style="margin-top:14px;font:600 11px/1 ui-monospace,monospace;color:#8b949e;
-                text-transform:uppercase;letter-spacing:.08em">pulling away from the segment centre</div>
-    ${{drivers(p.drivers)}}
-    <div class="caveat-tag">${{p.caveat || ''}}</div>`;
-}}
-
-async function score() {{
-  const body = {{}};
-  for (const f of FIELDS) {{
-    const v = q('f_' + f).value;
-    if (v === '' || isNaN(Number(v))) {{ q('err').textContent = f + ' must be a number'; return; }}
-    body[f] = Number(v);
-  }}
-  q('err').textContent = '';
-  q('go').disabled = true;
-  q('go').innerHTML = '<span class="spin"></span>scoring';
+const $ = id => document.getElementById(id);
+$('m').addEventListener('change', () => {{
+  $('loanfields').style.display = $('m').value === 'income-forecast' ? 'none' : 'block';
+}});
+async function run() {{
+  $('err').textContent = '';
+  $('go').disabled = true; $('go').textContent = 'running…';
+  const body = {{model: $('m').value, account_id: Number($('acct').value),
+                 amount: Number($('amt').value), duration: Number($('dur').value),
+                 payments: Number($('pay').value)}};
   try {{
-    const r = await fetch('/api/predict', {{
-      method: 'POST', headers: {{'Content-Type': 'application/json'}},
-      body: JSON.stringify(body)
-    }});
-    const data = await r.json();
-    if (!r.ok) throw new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail));
-    render(data);
+    const r = await fetch('/api/predict', {{method: 'POST',
+      headers: {{'Content-Type': 'application/json'}}, body: JSON.stringify(body)}});
+    const d = await r.json();
+    if (!r.ok) throw new Error(typeof d.detail === 'string' ? d.detail : JSON.stringify(d.detail));
+    const p = d.prediction;
+    let html = '<div class="head"><strong>' + d.model + '</strong></div>';
+    if (p.score !== undefined) {{
+      html += '<div class="big">' + p.score + '</div><p class="note">band ' + p.band +
+              ' · PD ' + (p.pd * 100).toFixed(2) + '%</p>';
+    }} else if (p.pd !== undefined) {{
+      html += '<div class="big">' + (p.pd * 100).toFixed(2) + '%</div>' +
+              '<p class="note">' + p.decision + ' at threshold ' + p.threshold + '</p>';
+      if (p.reasons) html += '<ul class="reasons">' + p.reasons.map(x =>
+        '<li><code>' + x.feature + '</code> ' + x.shap + '</li>').join('') + '</ul>';
+    }} else {{
+      const ms = ['income', 'spending', 'surplus'];
+      html += '<table><thead><tr><th>metric</th><th>m+1</th><th>m+2</th><th>m+3</th></tr></thead><tbody>' +
+        ms.map(k => '<tr><td>' + k + '</td>' + (p[k] || []).map(v => '<td class="num">' +
+          (v === undefined ? '—' : v.toFixed(0)) + '</td>').join('') + '</tr>').join('') +
+        '</tbody></table>';
+    }}
+    if (p.caveat) html += '<p class="caveat">' + p.caveat + '</p>';
+    $('out').innerHTML = html;
   }} catch (e) {{
-    q('err').textContent = e.message;
-  }} finally {{
-    q('go').disabled = false;
-    q('go').textContent = 'Score borrower';
-  }}
+    $('err').textContent = e.message;
+    $('out').innerHTML = '<div class="result-empty">no prediction</div>';
+  }} finally {{ $('go').disabled = false; $('go').textContent = 'Run model'; }}
 }}
-
-async function loadReal() {{
-  try {{
-    const r = await fetch('/api/sample');
-    const data = await r.json();
-    if (!r.ok) throw new Error(data.detail || 'no samples');
-    for (const f of FIELDS) q('f_' + f).value = data.row[f];
-    q('err').textContent = '';
-  }} catch (e) {{ q('err').textContent = e.message; }}
-}}
-
-q('go').addEventListener('click', score);
-q('rand').addEventListener('click', loadReal);
-</script>
-</body>
-</html>"""
+$('go').addEventListener('click', run);
+</script></body></html>"""
+    return jinja

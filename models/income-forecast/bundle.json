@@ -1,0 +1,67 @@
+{
+  "model_slug": "income-forecast",
+  "task": "forecast",
+  "dataset": "berka",
+  "horizon_months": 3,
+  "metrics_named": [
+    "income",
+    "spending",
+    "surplus"
+  ],
+  "run_id": "98e8e32b6ad244f3ab8526a8dc59cfba",
+  "features": [
+    "income_lag1",
+    "income_lag2",
+    "income_lag3",
+    "income_roll3",
+    "income_roll6",
+    "month_num",
+    "n_income",
+    "n_spend",
+    "spending_lag1",
+    "spending_lag2",
+    "spending_lag3",
+    "spending_roll3",
+    "spending_roll6",
+    "surplus_lag1",
+    "surplus_lag2",
+    "surplus_lag3",
+    "surplus_roll3",
+    "surplus_roll6"
+  ],
+  "results": {
+    "income": {
+      "mae": 5573.636551594968,
+      "rmse": 14808.10326045903,
+      "r2": 0.4656441850800301,
+      "naive_mae": 8683.85529827704,
+      "mae_h1": 5580.0503486900625,
+      "mae_h2": 5516.426268020208,
+      "mae_h3": 5624.433038074632,
+      "skill_vs_naive": 0.35816105172770074
+    },
+    "spending": {
+      "mae": 7034.813570632214,
+      "rmse": 13918.772347852713,
+      "r2": 0.5067103695826648,
+      "naive_mae": 11132.095334130106,
+      "mae_h1": 6413.665984079562,
+      "mae_h2": 6940.342974785594,
+      "mae_h3": 7750.431753031482,
+      "skill_vs_naive": 0.3680602474662571
+    },
+    "surplus": {
+      "mae": 6383.652257994202,
+      "rmse": 11546.313136310057,
+      "r2": 0.0647362244491199,
+      "naive_mae": 10339.297754207762,
+      "mae_h1": 5841.83993157789,
+      "mae_h2": 6208.091202761287,
+      "mae_h3": 7101.025639643428,
+      "skill_vs_naive": 0.3825835748471157
+    }
+  },
+  "kind": "cash_flow_proxy",
+  "caveat": "income/spending here are credit-vs-debit cash flows, not salary; the forecast is conditional on behaviour staying similar",
+  "trained_at": "2026-12-03T09:13:02+00:00Z"
+}

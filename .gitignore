@@ -20,3 +20,9 @@ kaggle.json
 *.pem
 *.key
 secrets/
+
+# generated data + model artifacts (bytes never enter git)
+datasets/*/clean/
+datasets/*/profile.json
+datasets/*/clean_report.json
+models/*/artifacts/

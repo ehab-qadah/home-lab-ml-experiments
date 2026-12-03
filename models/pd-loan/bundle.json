@@ -1,0 +1,41 @@
+{
+  "model_slug": "pd-loan",
+  "task": "classification",
+  "dataset": "berka",
+  "run_id": "b18c90d619ce485fb434551f09b198ff",
+  "target": "default within the loan term",
+  "target_definition": "loan.status in {B,D}",
+  "metrics": {
+    "roc_auc": 0.855740837241619,
+    "pr_auc": 0.6312555452511145,
+    "ks": 0.5405158936946326,
+    "brier": 0.0644642371362025,
+    "threshold": 0.06,
+    "expected_cost": 0.4706744868035191,
+    "tp": 55,
+    "fp": 111,
+    "fn": 21,
+    "tn": 495,
+    "n": 682,
+    "base_rate": 0.11143695014662756
+  },
+  "baseline_logistic": {
+    "roc_auc": 0.8242140003474031,
+    "pr_auc": 0.5790498681441825,
+    "ks": 0.5254472815702623,
+    "brier": 0.13769604037532235,
+    "threshold": 0.5,
+    "expected_cost": 0.5615835777126099,
+    "tp": 49,
+    "fp": 113,
+    "fn": 27,
+    "tn": 493,
+    "n": 682,
+    "base_rate": 0.11143695014662756
+  },
+  "beats_logistic": true,
+  "threshold_from": "cost matrix FN=10x FP",
+  "amount_is_a_feature": true,
+  "caveat": "682 loans, 76 defaults \u2014 small-sample; treat the score as a ranking aid. Amount is an input, so PD moves with the requested loan size.",
+  "trained_at": "2026-12-03T09:14:04+00:00Z"
+}
