@@ -33,6 +33,41 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 EXP = ROOT.parent.parent
 CLEAN = EXP / "datasets/berka/clean"
 PD_BUNDLE = EXP / "models/pd-loan/artifacts/pd.joblib"
+_PD_SRC = ROOT / "pd_source.txt"
+
+
+def ensure_pd_bundle() -> None:
+    """Materialise the PD bundle that this score is fitted on.
+
+    On the host it is simply a file left by models/pd-loan. In a TrainJob the pod starts empty, so
+    the exact upstream PD run is named explicitly via PD_MODEL_URI (an MLflow artifact URI) and
+    downloaded here. Pinning the run id is the point: the score records which PD model it scored.
+    """
+    import os
+
+    uri = os.environ.get("PD_MODEL_URI")
+    if not uri:
+        if PD_BUNDLE.exists():
+            return
+        raise SystemExit(
+            "[train] BLOCKED — no PD bundle and no PD_MODEL_URI. Train models/pd-loan first, then "
+            "set PD_MODEL_URI=runs:/<run_id>/models/pd-loan/pd.joblib"
+        )
+    import mlflow
+
+    PD_BUNDLE.parent.mkdir(parents=True, exist_ok=True)
+    got = mlflow.artifacts.download_artifacts(artifact_uri=uri, dst_path=str(PD_BUNDLE.parent))
+    src = pathlib.Path(got)
+    if src.is_file() and src != PD_BUNDLE:
+        src.replace(PD_BUNDLE)
+    print(f"[train] PD bundle <- {uri}")
+    _record_pd_source(uri)
+
+
+def _record_pd_source(uri: str) -> None:
+    import os
+
+    pathlib.Path(str(_PD_SRC)).write_text(uri + "\n")
 MODEL_SLUG = "credit-score"
 cfg = json.loads((ROOT / "configs" / "credit-score.json").read_text())
 
@@ -57,6 +92,7 @@ def band_for(score: float) -> str:
 def main() -> int:
     if not PD_BUNDLE.exists():
         raise SystemExit(f"missing {PD_BUNDLE} — train models/pd-loan first")
+    ensure_pd_bundle()
     pd_bundle = joblib.load(PD_BUNDLE)
     df = pd.read_parquet(CLEAN / "loans.parquet")
     feats = pd_bundle["features"]
@@ -125,6 +161,8 @@ def main() -> int:
                             **{f"band_{k}_n": v for k, v in band_counts.items()},
                             **{f"band_{k}_rate": v["default_rate"] for k, v in by_band.items()}})
         mlflow.log_artifact(str(out_dir / "score.joblib"), artifact_path="models/credit-score")
+        if _PD_SRC.exists():
+            mlflow.log_artifact(str(_PD_SRC), artifact_path="lineage")
         mlflow.set_tags({"dataset": "berka", "stage": "candidate",
                          "scale": "1..1000 PDO-based"})
         summary = {

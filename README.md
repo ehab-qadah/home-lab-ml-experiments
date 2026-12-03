@@ -84,3 +84,38 @@ docker save shuqba/berka-models:latest | ssh -i /opt/data/.ssh/ml_node_key ehab@
 ## Not in this repo
 
 MLflow, SeaweedFS, Jupyter, KServe and the k3s guest live in `Herms_work_repo/ml-platform`.
+
+## Training runs (Kubeflow TrainJob — R8)
+
+Training happens **inside the k3s guest**, never `docker run` on the host (rule R8 in the `ml-work`
+skill). One manifest per model in `k8s/`:
+
+| Model | Manifest | Job name |
+|---|---|---|
+| `pd-loan` | `k8s/trainjob-pd-loan.yaml` | `berka-pd-loan-v2` |
+| `income-forecast` | `k8s/trainjob-income-forecast.yaml` | `berka-income-forecast` |
+| `credit-score` | `k8s/trainjob-credit-score.yaml` | `berka-credit-score` |
+
+```bash
+kubectl apply -f k8s/trainjob-income-forecast.yaml
+kubectl get trainjob berka-income-forecast -n ml-training -w    # must reach Complete
+kubectl logs -n ml-training -l jobset.sigs.k8s.io/jobset-name=berka-income-forecast
+```
+
+Inputs arrive from the cluster, not the host filesystem: `data_prep` publishes the cleaned parquet
+to `s3://datasets/berka/clean/` once (R2) and each job's `src/fetch_data.py` pulls it before fitting.
+`credit-score` additionally pins the exact PD model it scores via `PD_MODEL_URI`
+(`runs:/<run_id>/models/pd-loan/pd.joblib`), recorded as a `lineage` artifact on its run.
+
+Images: `shuqba/berka-train:<tag>` (training deps: boto3, pyarrow, mlflow) is separate from
+`shuqba/berka-models` (serving). Rebuild, then
+`docker save … | ssh ml-node 'sudo k3s ctr images import -'`. **Use a new tag every time** —
+re-importing an existing tag does not move it and the job silently reruns old code.
+
+Latest verified runs (all `Complete`, MLflow experiment `berka-credit`):
+
+| Model | Run | Result |
+|---|---|---|
+| pd-loan | `08403ec7` | AUC 0.8500, PR 0.6171, Brier 0.0666 |
+| income-forecast | `a186a86c` | skill vs naive: +0.358 / +0.368 / +0.383 |
+| credit-score | `c5d6b4ce` | Spearman vs PD −1.0, band D default rate 0.559 |
