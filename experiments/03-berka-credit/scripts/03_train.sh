@@ -1,22 +1,15 @@
 #!/usr/bin/env bash
-# Train, log to MLflow, and publish the serving bundle to s3://models/berka-credit/<run_id>.
-# On ehabnet so `mlflow`/`seaweedfs` resolve; as uid 10000 so artifacts stay writable.
+# Train in the cluster (R8): apply the TrainJob manifests and wait for Complete.
+# A model is only trained when the TrainJob says Complete *and* its MLflow run has metrics —
+# this waits for the former and prints the run ids, which is what the UI displays.
 source "$(dirname "$0")/_common.sh"
-take_lock
-extra=("$@")
 
-docker run --rm --network ehabnet --user 10000:10000 \
-  -v "${HOST_DIR}:/app" -w /app --env-file "${PLATFORM_ENV}" \
-  -e MLFLOW_TRACKING_URI=http://mlflow:5000 \
-  "${IMAGE}" python -m src.train --config "${CONFIG}" "${extra[@]}"
+for job in pd-loan income-forecast credit-score; do
+  echo "== ${job}"
+  ${KUBECTL} apply -f "k8s/trainjob-${job}.yaml"
+done
 
-docker run --rm -v "${HOST_DIR}:/app" alpine chown -R 10000:10000 /app/artifacts 2>/dev/null || true
-
-# Publish the newest bundle so the predictor can fetch it by run id.
-run_dir="$(ls -1t "${HOST_DIR}/artifacts" 2>/dev/null | head -1 || true)"
-if [[ -n "${run_dir}" ]]; then
-  docker run --rm --network ehabnet --user 10000:10000 \
-    -v "${HOST_DIR}:/app" -w /app --env-file "${PLATFORM_ENV}" "${IMAGE}" \
-    python -m src.publish --bundle-dir "artifacts/${run_dir}" --run-id "${run_dir}" \
-    --dataset "${SERVICE}" --config "${CONFIG}"
-fi
+for job in pd-loan income-forecast credit-score; do
+  ${KUBECTL} wait --for=condition=Complete "trainjob/berka-${job}" -n ml-training --timeout=1800s \
+    || echo "!! trainjob/berka-${job} did not reach Complete — check: ${KUBECTL} describe trainjob/berka-${job} -n ml-training"
+done

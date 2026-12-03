@@ -45,6 +45,22 @@ def post(model: str, row: dict) -> dict:
         return json.loads(json.loads(resp.read())["outputs"][0]["data"][0])
 
 
+
+def _load_frames():
+    """Clean parquets when a parquet engine is available, else the CSV snapshots.
+
+    This script runs *inside the serving image* so it exercises the same interpreter that answers
+    requests — and that image has pandas but no pyarrow. Falling back to the committed CSV
+    snapshots keeps the smoke test runnable where the model actually lives.
+    """
+    try:
+        return (pd.read_parquet(CLEAN / "monthly_panel.parquet"),
+                pd.read_parquet(CLEAN / "loans.parquet"))
+    except (ImportError, ValueError):
+        return (pd.read_csv(EXP / "ui" / "data" / "panel_tail.csv"),
+                pd.read_csv(EXP / "ui" / "data" / "loans_last.csv"))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--rows", type=int, default=3)
@@ -59,9 +75,9 @@ def main() -> int:
     feats["income-forecast"] = feats["income-forecast"]["features"]
     feats["pd-loan"] = feats["pd-loan"]["features"]
 
-    panel = pd.read_parquet(CLEAN / "monthly_panel.parquet")
+    panel, loans = _load_frames()
     last = panel.sort_values(["account_id", "month"]).groupby("account_id").tail(1)
-    loans = pd.read_parquet(CLEAN / "loans.parquet").sort_values("cutoff").groupby("account_id").tail(1)
+    loans = loans.sort_values("cutoff").groupby("account_id").tail(1)
 
     failures = 0
     print("== income-forecast")

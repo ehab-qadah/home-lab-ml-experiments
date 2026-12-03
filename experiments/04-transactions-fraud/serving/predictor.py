@@ -182,7 +182,10 @@ def _predict_forecast(b: dict, rows: list[dict]) -> list[dict]:
         out.append({"horizon_months": b["horizons"],
                     "spend": [round(s, 2) for s in spend],
                     "income_synthetic": round(income, 2),
-                    "surplus": [round(income + s, 2) for s in spend],
+                    # `spend` is a positive magnitude in the panel, so surplus is income MINUS
+                    # spend. This added them, which overstated surplus by 2x spend and still
+                    # looked like a plausible number.
+                    "surplus": [round(income - s, 2) for s in spend],
                     "income_note": "synthetic: yearly_income/12, flat"})
     return out
 

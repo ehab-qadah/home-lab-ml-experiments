@@ -4,8 +4,8 @@
 set -euo pipefail
 
 EXPERIMENT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-HOST_DIR="${HOST_DIR:-/mnt/cache/appdata/hermes/Herms_work_repo/home-lab-ml-experiments/experiments/02-transactions-fraud}"
-IMAGE="${IMAGE:-shuqba/borrower-default:latest}"
+HOST_DIR="${HOST_DIR:-/mnt/cache/appdata/hermes/Herms_work_repo/home-lab-ml-experiments/experiments/04-transactions-fraud}"
+IMAGE="${IMAGE:-shuqba/transactions-fraud-serve:latest}"
 DATASET="${DATASET:-transactions-fraud}"
 SERVICE="${SERVICE:-transactions-fraud}"
 CONFIG="${CONFIG:-configs/credit-default.yaml}"

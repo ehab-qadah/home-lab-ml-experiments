@@ -5,6 +5,5 @@ source "$(dirname "$0")/_common.sh"
 host_hdr="${SERVICE}-${NAMESPACE:-ml-serving}.kserve.shuqba.co"
 url="${GATEWAY:-http://192.168.10.121}"
 
-docker run --rm -v "${HOST_DIR}:/app" -w /app --user 10000:10000 "${IMAGE}" \
-  python -m src.infer_client --url "${url}" --host-header "${host_hdr}" \
-  --dataset "${DATASET}" --rows "${ROWS:-5}"
+docker run --rm --network ehabnet -v "${HOST_DIR}:/data:ro" \
+  --entrypoint python "${IMAGE}" /data/scripts/smoke.py --rows "${ROWS:-5}"

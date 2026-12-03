@@ -1,493 +1,493 @@
 {
- "fraud-deep": {
-  "slug": "fraud-deep",
-  "task": "Deep pattern recognition \u2014 P(fraud)",
-  "kind": "unknown",
-  "run_id": "a6271adbedc240bab31fd9a738f585d2",
-  "metrics": {
-   "train_loss": 0.2665,
-   "val_pr_auc": 0.5141,
-   "val_roc_auc": 0.984,
-   "test_pr_auc": 0.5514,
-   "test_roc_auc": 0.9861,
-   "test_precision": 0.3867,
-   "test_recall": 0.7404,
-   "test_f1": 0.508,
-   "test_threshold": 0.045,
-   "test_cost_per_txn": 0.0097,
-   "base_rate": 0.0015,
-   "n_test_fraud": 470.0,
-   "n_test": 307226.0,
-   "precision_at_100": 0.8,
-   "precision_at_500": 0.606,
-   "precision_at_2000": 0.1935
+  "fraud-deep": {
+    "slug": "fraud-deep",
+    "task": "Deep pattern recognition \u2014 P(fraud)",
+    "kind": "unknown",
+    "run_id": "a6271adbedc240bab31fd9a738f585d2",
+    "metrics": {
+      "train_loss": 0.2665,
+      "val_pr_auc": 0.5141,
+      "val_roc_auc": 0.984,
+      "test_pr_auc": 0.5514,
+      "test_roc_auc": 0.9861,
+      "test_precision": 0.3867,
+      "test_recall": 0.7404,
+      "test_f1": 0.508,
+      "test_threshold": 0.045,
+      "test_cost_per_txn": 0.0097,
+      "base_rate": 0.0015,
+      "n_test_fraud": 470.0,
+      "n_test": 307226.0,
+      "precision_at_100": 0.8,
+      "precision_at_500": 0.606,
+      "precision_at_2000": 0.1935
+    },
+    "inputs": [
+      {
+        "name": "amount_abs_log",
+        "value": 4.2,
+        "type": "number"
+      },
+      {
+        "name": "hour",
+        "value": 14,
+        "type": "number"
+      },
+      {
+        "name": "dow",
+        "value": 2,
+        "type": "number"
+      },
+      {
+        "name": "month",
+        "value": 6,
+        "type": "number"
+      },
+      {
+        "name": "is_online",
+        "value": 0,
+        "type": "number"
+      },
+      {
+        "name": "has_error",
+        "value": 0,
+        "type": "number"
+      },
+      {
+        "name": "credit_limit",
+        "value": 12000,
+        "type": "number"
+      },
+      {
+        "name": "current_age",
+        "value": 45,
+        "type": "number"
+      },
+      {
+        "name": "credit_score",
+        "value": 720,
+        "type": "number"
+      },
+      {
+        "name": "yearly_income",
+        "value": 60000,
+        "type": "number"
+      },
+      {
+        "name": "total_debt",
+        "value": 120000,
+        "type": "number"
+      },
+      {
+        "name": "num_credit_cards",
+        "value": 4,
+        "type": "number"
+      },
+      {
+        "name": "mcc",
+        "value": "5411",
+        "type": "category"
+      },
+      {
+        "name": "use_chip",
+        "value": "Swipe Transaction",
+        "type": "category"
+      },
+      {
+        "name": "card_brand",
+        "value": "Mastercard",
+        "type": "category"
+      },
+      {
+        "name": "card_type",
+        "value": "Debit",
+        "type": "category"
+      },
+      {
+        "name": "merchant_state",
+        "value": "CA",
+        "type": "category"
+      }
+    ],
+    "threshold": null,
+    "costs": null,
+    "weights": null,
+    "label_map": null,
+    "profile": null,
+    "band_edges": null,
+    "caveat": "0.15% base rate: PR-AUC and precision@k are the honest numbers, accuracy is not."
   },
-  "inputs": [
-   {
-    "name": "amount_abs_log",
-    "value": 4.2,
-    "type": "number"
-   },
-   {
-    "name": "hour",
-    "value": 14,
-    "type": "number"
-   },
-   {
-    "name": "dow",
-    "value": 2,
-    "type": "number"
-   },
-   {
-    "name": "month",
-    "value": 6,
-    "type": "number"
-   },
-   {
-    "name": "is_online",
-    "value": 0,
-    "type": "number"
-   },
-   {
-    "name": "has_error",
-    "value": 0,
-    "type": "number"
-   },
-   {
-    "name": "credit_limit",
-    "value": 12000,
-    "type": "number"
-   },
-   {
-    "name": "current_age",
-    "value": 45,
-    "type": "number"
-   },
-   {
-    "name": "credit_score",
-    "value": 720,
-    "type": "number"
-   },
-   {
-    "name": "yearly_income",
-    "value": 60000,
-    "type": "number"
-   },
-   {
-    "name": "total_debt",
-    "value": 120000,
-    "type": "number"
-   },
-   {
-    "name": "num_credit_cards",
-    "value": 4,
-    "type": "number"
-   },
-   {
-    "name": "mcc",
-    "value": "5411",
-    "type": "category"
-   },
-   {
-    "name": "use_chip",
-    "value": "Swipe Transaction",
-    "type": "category"
-   },
-   {
-    "name": "card_brand",
-    "value": "Mastercard",
-    "type": "category"
-   },
-   {
-    "name": "card_type",
-    "value": "Debit",
-    "type": "category"
-   },
-   {
-    "name": "merchant_state",
-    "value": "CA",
-    "type": "category"
-   }
-  ],
-  "threshold": null,
-  "costs": null,
-  "weights": null,
-  "label_map": null,
-  "profile": null,
-  "band_edges": null,
-  "caveat": "0.15% base rate: PR-AUC and precision@k are the honest numbers, accuracy is not."
- },
- "decision-policy": {
-  "slug": "decision-policy",
-  "task": "Decision policy \u2014 allow / review / block (bandit + supervised)",
-  "kind": "unknown",
-  "run_id": "7496c182dc744210983c2efdb3aa74c6",
-  "metrics": {
-   "supervised_reward_per_txn": -0.0035,
-   "bandit_reward_per_txn": -2.5351,
-   "always_allow_reward_per_txn": -0.2133,
-   "bandit_ips_estimate": -2.6973,
-   "supervised_roc_auc": 0.8186,
-   "supervised_pr_auc": 0.0131,
-   "bandit_block_rate": 0.102,
-   "supervised_block_rate": 0.0015,
-   "n_test": 307226.0
+  "decision-policy": {
+    "slug": "decision-policy",
+    "task": "Decision policy \u2014 allow / review / block (bandit + supervised)",
+    "kind": "unknown",
+    "run_id": "7496c182dc744210983c2efdb3aa74c6",
+    "metrics": {
+      "supervised_reward_per_txn": -0.0035,
+      "bandit_reward_per_txn": -2.5351,
+      "always_allow_reward_per_txn": -0.2133,
+      "bandit_ips_estimate": -2.6973,
+      "supervised_roc_auc": 0.8186,
+      "supervised_pr_auc": 0.0131,
+      "bandit_block_rate": 0.102,
+      "supervised_block_rate": 0.0015,
+      "n_test": 307226.0
+    },
+    "inputs": [
+      {
+        "name": "amount_abs_log",
+        "value": 4.2,
+        "type": "number"
+      },
+      {
+        "name": "hour",
+        "value": 14,
+        "type": "number"
+      },
+      {
+        "name": "dow",
+        "value": 2,
+        "type": "number"
+      },
+      {
+        "name": "month",
+        "value": 6,
+        "type": "number"
+      },
+      {
+        "name": "is_online",
+        "value": 0,
+        "type": "number"
+      },
+      {
+        "name": "has_error",
+        "value": 0,
+        "type": "number"
+      },
+      {
+        "name": "credit_limit",
+        "value": 12000,
+        "type": "number"
+      },
+      {
+        "name": "current_age",
+        "value": 45,
+        "type": "number"
+      },
+      {
+        "name": "credit_score",
+        "value": 720,
+        "type": "number"
+      },
+      {
+        "name": "yearly_income",
+        "value": 60000,
+        "type": "number"
+      },
+      {
+        "name": "total_debt",
+        "value": 120000,
+        "type": "number"
+      },
+      {
+        "name": "mcc",
+        "value": "5411",
+        "type": "category"
+      },
+      {
+        "name": "use_chip",
+        "value": "Swipe Transaction",
+        "type": "category"
+      },
+      {
+        "name": "card_brand",
+        "value": "Mastercard",
+        "type": "category"
+      },
+      {
+        "name": "card_type",
+        "value": "Debit",
+        "type": "category"
+      }
+    ],
+    "threshold": null,
+    "costs": null,
+    "weights": null,
+    "label_map": null,
+    "profile": null,
+    "band_edges": null,
+    "caveat": "Reward is a SIMULATED cost model over real fraud labels \u2014 transaction authorisation, not credit underwriting."
   },
-  "inputs": [
-   {
-    "name": "amount_abs_log",
-    "value": 4.2,
-    "type": "number"
-   },
-   {
-    "name": "hour",
-    "value": 14,
-    "type": "number"
-   },
-   {
-    "name": "dow",
-    "value": 2,
-    "type": "number"
-   },
-   {
-    "name": "month",
-    "value": 6,
-    "type": "number"
-   },
-   {
-    "name": "is_online",
-    "value": 0,
-    "type": "number"
-   },
-   {
-    "name": "has_error",
-    "value": 0,
-    "type": "number"
-   },
-   {
-    "name": "credit_limit",
-    "value": 12000,
-    "type": "number"
-   },
-   {
-    "name": "current_age",
-    "value": 45,
-    "type": "number"
-   },
-   {
-    "name": "credit_score",
-    "value": 720,
-    "type": "number"
-   },
-   {
-    "name": "yearly_income",
-    "value": 60000,
-    "type": "number"
-   },
-   {
-    "name": "total_debt",
-    "value": 120000,
-    "type": "number"
-   },
-   {
-    "name": "mcc",
-    "value": "5411",
-    "type": "category"
-   },
-   {
-    "name": "use_chip",
-    "value": "Swipe Transaction",
-    "type": "category"
-   },
-   {
-    "name": "card_brand",
-    "value": "Mastercard",
-    "type": "category"
-   },
-   {
-    "name": "card_type",
-    "value": "Debit",
-    "type": "category"
-   }
-  ],
-  "threshold": null,
-  "costs": null,
-  "weights": null,
-  "label_map": null,
-  "profile": null,
-  "band_edges": null,
-  "caveat": "Reward is a SIMULATED cost model over real fraud labels \u2014 transaction authorisation, not credit underwriting."
- },
- "segmentation": {
-  "slug": "segmentation",
-  "task": "Customer segmentation \u2014 behavioural clusters",
-  "kind": "kmeans",
-  "run_id": "63dd74d87d8d4d55a0e52472288527de",
-  "metrics": {
-   "k": 3.0,
-   "silhouette": 0.1941,
-   "calinski_harabasz": 215.7878,
-   "davies_bouldin": 1.452,
-   "stability_ari": 0.8293,
-   "n_clients": 1219.0
+  "segmentation": {
+    "slug": "segmentation",
+    "task": "Customer segmentation \u2014 behavioural clusters",
+    "kind": "kmeans",
+    "run_id": "63dd74d87d8d4d55a0e52472288527de",
+    "metrics": {
+      "k": 3.0,
+      "silhouette": 0.1941,
+      "calinski_harabasz": 215.7878,
+      "davies_bouldin": 1.452,
+      "stability_ari": 0.8293,
+      "n_clients": 1219.0
+    },
+    "inputs": [
+      {
+        "name": "recency_days",
+        "value": 12,
+        "type": "number"
+      },
+      {
+        "name": "frequency",
+        "value": 240,
+        "type": "number"
+      },
+      {
+        "name": "monetary",
+        "value": 41000,
+        "type": "number"
+      },
+      {
+        "name": "avg_ticket",
+        "value": 68,
+        "type": "number"
+      },
+      {
+        "name": "category_diversity",
+        "value": 24,
+        "type": "number"
+      },
+      {
+        "name": "online_share",
+        "value": 0.28,
+        "type": "number"
+      },
+      {
+        "name": "error_rate",
+        "value": 0.02,
+        "type": "number"
+      },
+      {
+        "name": "utilisation",
+        "value": 0.9,
+        "type": "number"
+      },
+      {
+        "name": "debt_to_income",
+        "value": 1.8,
+        "type": "number"
+      }
+    ],
+    "threshold": null,
+    "costs": null,
+    "weights": null,
+    "label_map": {
+      "1": "high-value",
+      "0": "established",
+      "2": "occasional"
+    },
+    "profile": [
+      {
+        "segment": 0,
+        "n": 738,
+        "recency": 7.5257452574525745,
+        "frequency": 1287.8536585365853,
+        "monetary": 45457.27879403794,
+        "avg_ticket": 37.52147168837343,
+        "utilisation": 3.5626619598077025,
+        "debt_to_income": 1.3621047509872426,
+        "fraud_rate": 0.002174850636007405,
+        "credit_score": 716.1287262872629,
+        "share": 0.605414273995078,
+        "label": "established"
+      },
+      {
+        "segment": 1,
+        "n": 474,
+        "recency": 3.0654008438818567,
+        "frequency": 2205.200421940928,
+        "monetary": 109933.65900843882,
+        "avg_ticket": 53.629274677557184,
+        "utilisation": 4.586040028719939,
+        "debt_to_income": 1.1311642669423307,
+        "fraud_rate": 0.0013644420084348706,
+        "credit_score": 709.295358649789,
+        "share": 0.3888433141919606,
+        "label": "high-value"
+      },
+      {
+        "segment": 2,
+        "n": 7,
+        "recency": 1836.857142857143,
+        "frequency": 614.1428571428571,
+        "monetary": 25169.471428571425,
+        "avg_ticket": 51.684436616016455,
+        "utilisation": 3.2060338689991523,
+        "debt_to_income": 1.7225549431368437,
+        "fraud_rate": 0.00564511789008614,
+        "credit_score": 672.0,
+        "share": 0.005742411812961444,
+        "label": "occasional"
+      }
+    ],
+    "band_edges": null,
+    "caveat": "No customer-type labels exist; clusters are descriptive, not predictive."
   },
-  "inputs": [
-   {
-    "name": "recency_days",
-    "value": 12,
-    "type": "number"
-   },
-   {
-    "name": "frequency",
-    "value": 240,
-    "type": "number"
-   },
-   {
-    "name": "monetary",
-    "value": 41000,
-    "type": "number"
-   },
-   {
-    "name": "avg_ticket",
-    "value": 68,
-    "type": "number"
-   },
-   {
-    "name": "category_diversity",
-    "value": 24,
-    "type": "number"
-   },
-   {
-    "name": "online_share",
-    "value": 0.28,
-    "type": "number"
-   },
-   {
-    "name": "error_rate",
-    "value": 0.02,
-    "type": "number"
-   },
-   {
-    "name": "utilisation",
-    "value": 0.9,
-    "type": "number"
-   },
-   {
-    "name": "debt_to_income",
-    "value": 1.8,
-    "type": "number"
-   }
-  ],
-  "threshold": null,
-  "costs": null,
-  "weights": null,
-  "label_map": {
-   "1": "high-value",
-   "0": "established",
-   "2": "occasional"
+  "health-index": {
+    "slug": "health-index",
+    "task": "Financial health index \u2014 0\u2013100 composite",
+    "kind": "composite-index",
+    "run_id": "6f7bf5769cd34f06aa4b96b6a6e3ba65",
+    "metrics": {
+      "spearman_vs_credit_score": 0.0607,
+      "spearman_pvalue": 0.0343,
+      "n_clients": 1215.0,
+      "index_min": 13.482,
+      "index_max": 67.996,
+      "index_median": 39.36,
+      "band_D_mean_index": 29.6942,
+      "band_D_fraud_exposure": 0.003,
+      "band_C_mean_index": 37.7043,
+      "band_C_fraud_exposure": 0.0018,
+      "band_B_mean_index": 41.1831,
+      "band_B_fraud_exposure": 0.0012,
+      "band_A_mean_index": 51.6923,
+      "band_A_fraud_exposure": 0.0014
+    },
+    "inputs": [
+      {
+        "name": "savings_rate",
+        "value": 0.12,
+        "type": "number"
+      },
+      {
+        "name": "spend_volatility",
+        "value": 0.35,
+        "type": "number"
+      },
+      {
+        "name": "utilisation",
+        "value": 0.9,
+        "type": "number"
+      },
+      {
+        "name": "debt_to_income",
+        "value": 1.8,
+        "type": "number"
+      },
+      {
+        "name": "buffer_months",
+        "value": 0.4,
+        "type": "number"
+      },
+      {
+        "name": "category_diversity",
+        "value": 24,
+        "type": "number"
+      },
+      {
+        "name": "fraud_exposure",
+        "value": 0.001,
+        "type": "number"
+      }
+    ],
+    "threshold": null,
+    "costs": null,
+    "weights": {
+      "savings_rate": 0.25,
+      "spend_volatility": 0.15,
+      "utilisation": 0.15,
+      "debt_to_income": 0.2,
+      "buffer_months": 0.1,
+      "category_diversity": 0.1,
+      "fraud_exposure": 0.05
+    },
+    "label_map": null,
+    "profile": null,
+    "band_edges": [
+      35.4961760308229,
+      39.36003541179575,
+      43.326606441586584
+    ],
+    "caveat": "A documented weighted composite \u2014 not a credit score, not a probability."
   },
-  "profile": [
-   {
-    "segment": 0,
-    "n": 738,
-    "recency": 7.5257452574525745,
-    "frequency": 1287.8536585365853,
-    "monetary": 45457.27879403794,
-    "avg_ticket": 37.52147168837343,
-    "utilisation": 3.5626619598077025,
-    "debt_to_income": 1.3621047509872426,
-    "fraud_rate": 0.002174850636007405,
-    "credit_score": 716.1287262872629,
-    "share": 0.605414273995078,
-    "label": "established"
-   },
-   {
-    "segment": 1,
-    "n": 474,
-    "recency": 3.0654008438818567,
-    "frequency": 2205.200421940928,
-    "monetary": 109933.65900843882,
-    "avg_ticket": 53.629274677557184,
-    "utilisation": 4.586040028719939,
-    "debt_to_income": 1.1311642669423307,
-    "fraud_rate": 0.0013644420084348706,
-    "credit_score": 709.295358649789,
-    "share": 0.3888433141919606,
-    "label": "high-value"
-   },
-   {
-    "segment": 2,
-    "n": 7,
-    "recency": 1836.857142857143,
-    "frequency": 614.1428571428571,
-    "monetary": 25169.471428571425,
-    "avg_ticket": 51.684436616016455,
-    "utilisation": 3.2060338689991523,
-    "debt_to_income": 1.7225549431368437,
-    "fraud_rate": 0.00564511789008614,
-    "credit_score": 672.0,
-    "share": 0.005742411812961444,
-    "label": "occasional"
-   }
-  ],
-  "band_edges": null,
-  "caveat": "No customer-type labels exist; clusters are descriptive, not predictive."
- },
- "health-index": {
-  "slug": "health-index",
-  "task": "Financial health index \u2014 0\u2013100 composite",
-  "kind": "composite-index",
-  "run_id": "6f7bf5769cd34f06aa4b96b6a6e3ba65",
-  "metrics": {
-   "spearman_vs_credit_score": 0.0607,
-   "spearman_pvalue": 0.0343,
-   "n_clients": 1215.0,
-   "index_min": 13.482,
-   "index_max": 67.996,
-   "index_median": 39.36,
-   "band_D_mean_index": 29.6942,
-   "band_D_fraud_exposure": 0.003,
-   "band_C_mean_index": 37.7043,
-   "band_C_fraud_exposure": 0.0018,
-   "band_B_mean_index": 41.1831,
-   "band_B_fraud_exposure": 0.0012,
-   "band_A_mean_index": 51.6923,
-   "band_A_fraud_exposure": 0.0014
-  },
-  "inputs": [
-   {
-    "name": "savings_rate",
-    "value": 0.12,
-    "type": "number"
-   },
-   {
-    "name": "spend_volatility",
-    "value": 0.35,
-    "type": "number"
-   },
-   {
-    "name": "utilisation",
-    "value": 0.9,
-    "type": "number"
-   },
-   {
-    "name": "debt_to_income",
-    "value": 1.8,
-    "type": "number"
-   },
-   {
-    "name": "buffer_months",
-    "value": 0.4,
-    "type": "number"
-   },
-   {
-    "name": "category_diversity",
-    "value": 24,
-    "type": "number"
-   },
-   {
-    "name": "fraud_exposure",
-    "value": 0.001,
-    "type": "number"
-   }
-  ],
-  "threshold": null,
-  "costs": null,
-  "weights": {
-   "savings_rate": 0.25,
-   "spend_volatility": 0.15,
-   "utilisation": 0.15,
-   "debt_to_income": 0.2,
-   "buffer_months": 0.1,
-   "category_diversity": 0.1,
-   "fraud_exposure": 0.05
-  },
-  "label_map": null,
-  "profile": null,
-  "band_edges": [
-   35.4961760308229,
-   39.36003541179575,
-   43.326606441586584
-  ],
-  "caveat": "A documented weighted composite \u2014 not a credit score, not a probability."
- },
- "expense-forecast": {
-  "slug": "expense-forecast",
-  "task": "Income & expenses forecast \u2014 3 months",
-  "kind": "unknown",
-  "run_id": "28c1509865ea4b6ba23fb0a1497a8e59",
-  "metrics": {
-   "h1_mae": 260.1231,
-   "h1_mae_naive": 343.317,
-   "h1_skill_vs_naive": 0.2423,
-   "h1_n": 7228.0,
-   "h2_mae": 256.4935,
-   "h2_mae_naive": 345.3447,
-   "h2_skill_vs_naive": 0.2573,
-   "h2_n": 6022.0,
-   "h3_mae": 253.6972,
-   "h3_mae_naive": 339.1336,
-   "h3_skill_vs_naive": 0.2519,
-   "h3_n": 4816.0
-  },
-  "inputs": [
-   {
-    "name": "spend_l1",
-    "value": -2400,
-    "type": "number"
-   },
-   {
-    "name": "spend_l2",
-    "value": -2200,
-    "type": "number"
-   },
-   {
-    "name": "spend_l3",
-    "value": -2650,
-    "type": "number"
-   },
-   {
-    "name": "spend_roll3",
-    "value": -2410,
-    "type": "number"
-   },
-   {
-    "name": "n_txn_l1",
-    "value": 48,
-    "type": "number"
-   },
-   {
-    "name": "online_share_l1",
-    "value": 0.3,
-    "type": "number"
-   },
-   {
-    "name": "avg_ticket_l1",
-    "value": -52,
-    "type": "number"
-   },
-   {
-    "name": "n_merchants_l1",
-    "value": 22,
-    "type": "number"
-   },
-   {
-    "name": "income_synthetic",
-    "value": 5000,
-    "type": "number"
-   },
-   {
-    "name": "credit_score",
-    "value": 720,
-    "type": "number"
-   }
-  ],
-  "threshold": null,
-  "costs": null,
-  "weights": null,
-  "label_map": null,
-  "profile": null,
-  "band_edges": null,
-  "caveat": "Forecasts spend; income is synthetic (yearly_income/12, flat)."
- }
+  "expense-forecast": {
+    "slug": "expense-forecast",
+    "task": "Income & expenses forecast \u2014 3 months",
+    "kind": "unknown",
+    "run_id": "28c1509865ea4b6ba23fb0a1497a8e59",
+    "metrics": {
+      "h1_mae": 260.1231,
+      "h1_mae_naive": 343.317,
+      "h1_skill_vs_naive": 0.2423,
+      "h1_n": 7228.0,
+      "h2_mae": 256.4935,
+      "h2_mae_naive": 345.3447,
+      "h2_skill_vs_naive": 0.2573,
+      "h2_n": 6022.0,
+      "h3_mae": 253.6972,
+      "h3_mae_naive": 339.1336,
+      "h3_skill_vs_naive": 0.2519,
+      "h3_n": 4816.0
+    },
+    "inputs": [
+      {
+        "name": "spend_l1",
+        "value": 495.27,
+        "type": "number"
+      },
+      {
+        "name": "spend_l2",
+        "value": 495.38,
+        "type": "number"
+      },
+      {
+        "name": "spend_l3",
+        "value": 495.49,
+        "type": "number"
+      },
+      {
+        "name": "spend_roll3",
+        "value": 516.18,
+        "type": "number"
+      },
+      {
+        "name": "n_txn_l1",
+        "value": 13,
+        "type": "number"
+      },
+      {
+        "name": "online_share_l1",
+        "value": 0.06,
+        "type": "number"
+      },
+      {
+        "name": "avg_ticket_l1",
+        "value": 38.72,
+        "type": "number"
+      },
+      {
+        "name": "n_merchants_l1",
+        "value": 9,
+        "type": "number"
+      },
+      {
+        "name": "income_synthetic",
+        "value": 3328.92,
+        "type": "number"
+      },
+      {
+        "name": "credit_score",
+        "value": 715,
+        "type": "number"
+      }
+    ],
+    "threshold": null,
+    "costs": null,
+    "weights": null,
+    "label_map": null,
+    "profile": null,
+    "band_edges": null,
+    "caveat": "Forecasts spend; income is synthetic (yearly_income/12, flat)."
+  }
 }

@@ -5,6 +5,8 @@ source "$(dirname "$0")/_common.sh"
 host_hdr="${SERVICE}-${NAMESPACE:-ml-serving}.kserve.shuqba.co"
 url="${GATEWAY:-http://192.168.10.121}"
 
-docker run --rm -v "${HOST_DIR}:/app" -w /app --user 10000:10000 "${IMAGE}" \
-  python -m src.infer_client --url "${url}" --host-header "${host_hdr}" \
-  --dataset "${DATASET}" --rows "${ROWS:-5}"
+# smoke_models.py reads ui/data/models.json (the same defaults the page pre-fills) and hits
+# all five endpoints; the modules under models/transactions-fraud/src are not importable
+# from the repo root, which is why the old `-m src.infer_client` call never worked.
+docker run --rm --network ehabnet -v "${HOST_DIR}:/data:ro" \
+  --entrypoint python "${IMAGE}" /data/scripts/smoke_models.py --gateway "${url}"

@@ -4,11 +4,11 @@
 set -euo pipefail
 
 EXPERIMENT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-HOST_DIR="${HOST_DIR:-/mnt/cache/appdata/hermes/Herms_work_repo/home-lab-ml-experiments/experiments/02-berka-credit}"
-IMAGE="${IMAGE:-shuqba/borrower-default:latest}"
+HOST_DIR="${HOST_DIR:-/mnt/cache/appdata/hermes/Herms_work_repo/home-lab-ml-experiments/experiments/03-berka-credit}"
+IMAGE="${IMAGE:-shuqba/berka-models:latest}"
 DATASET="${DATASET:-berka}"
-SERVICE="${SERVICE:-berka-credit}"
-CONFIG="${CONFIG:-configs/credit-default.yaml}"
+SERVICE="${SERVICE:-pd-loan}"
+CONFIG="${CONFIG:-models/pd-loan/configs/credit-default.yaml}"
 
 VM="${VM:-ehab@192.168.10.121}"
 VM_KEY="${VM_KEY:-/opt/data/.ssh/ml_node_key}"

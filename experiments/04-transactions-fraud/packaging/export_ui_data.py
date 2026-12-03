@@ -71,7 +71,10 @@ DEFAULTS = {
     "health-index": {"savings_rate": 0.12, "spend_volatility": 0.35, "utilisation": 0.9,
                      "debt_to_income": 1.8, "buffer_months": 0.4, "category_diversity": 24,
                      "fraud_exposure": 0.001},
-    "expense-forecast": {"spend_l1": -2400, "spend_l2": -2200, "spend_l3": -2650,
+    # Medians of the real feature distribution. `spend` is stored positive in panel_monthly
+    # (money out is a magnitude, not a sign) — negative defaults made every forecast an
+    # out-of-distribution extrapolation that still looked plausible.
+    "expense-forecast": {"spend_l1": 495.27, "spend_l2": 495.38, "spend_l3": 495.49,
                          "spend_roll3": -2410, "n_txn_l1": 48, "online_share_l1": 0.3,
                          "avg_ticket_l1": -52, "n_merchants_l1": 22,
                          "income_synthetic": 5000, "credit_score": 720},
