@@ -33,6 +33,7 @@ experiments/ # one directory per experiment, each self-contained
 | # | Experiment | What it shows |
 |---|---|---|
 | 01 | [`01-bank-marketing-nn`](experiments/01-bank-marketing-nn) | PyTorch MLP on Kaggle Bank Marketing: pull → train → MLflow → KServe V2 endpoint |
+| 02 | [`02-borrower-default-risk`](experiments/02-borrower-default-risk) | Borrower default (PD) model: LightGBM + logistic baseline, cost-based threshold, calibration, SHAP, KServe V2. **Blocked on a label decision** — the requested dataset has no outcome column. Its own git repo. |
 
 Each experiment owns its own `src/`, `configs/`, `k8s/` and numbered `scripts/`, and its
 README records the decisions and the traps hit while building it. Dataset bytes are pulled

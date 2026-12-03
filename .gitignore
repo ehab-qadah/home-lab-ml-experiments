@@ -33,6 +33,10 @@ mlartifacts/
 # Trained bundles — they live in s3://models/<dataset>/<run_id>/
 artifacts/
 
+# Self-contained experiment repos (own .git). Tracked in their own history, not here —
+# see experiments/02-borrower-default-risk/.git and the index table in README.md.
+experiments/02-borrower-default-risk/
+
 # OS / editor
 .DS_Store
 *.swp
