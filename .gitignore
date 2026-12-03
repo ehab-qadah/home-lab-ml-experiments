@@ -20,3 +20,12 @@ kaggle.json
 *.pem
 *.key
 secrets/
+
+# dataset and model bytes never enter git (nested paths — a bare pattern misses them)
+datasets/**/*.csv
+datasets/**/*.parquet
+datasets/**/*.json
+datasets/*/MANIFEST.json
+datasets*/MANIFEST.json
+!datasets/**/MANIFEST.json
+models/**/artifacts/

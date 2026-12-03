@@ -101,7 +101,11 @@ def _predict_torch(b: dict, rows: list[dict]) -> list[dict]:
     # isotonic calibration, as fitted
     p = np.interp(p, b["isotonic_x"], b["isotonic_y"])
     thr = float(b["threshold"])
-    amt = np.abs(pd.to_numeric(df.get("amount_abs", df.get("amount", 0)), errors="coerce").fillna(0))
+    # `df.get(x, 0)` returns a scalar when neither column is present, and a scalar has no .fillna —
+    # build a Series explicitly so a caller that omits the amount cannot 500 the endpoint.
+    amt_col = "amount_abs" if "amount_abs" in df else ("amount" if "amount" in df else None)
+    amt = np.abs(pd.to_numeric(df[amt_col], errors="coerce").fillna(0)) if amt_col \
+        else np.zeros(len(df))
     out = []
     for prob, a in zip(p, amt):
         # same cost model the model was selected with
@@ -120,7 +124,11 @@ def _predict_policy(b: dict, rows: list[dict]) -> list[dict]:
     numf = df[num].apply(pd.to_numeric, errors="coerce").fillna(pd.Series(b["median"]))
     M = np.hstack([b["scaler"].transform(numf), b["encoder"].transform(df[cat].astype(str))])
     p = b["lgbm"].predict_proba(M)[:, 1]
-    amt = np.abs(pd.to_numeric(df.get("amount_abs", df.get("amount", 0)), errors="coerce").fillna(0))
+    # `df.get(x, 0)` returns a scalar when neither column is present, and a scalar has no .fillna —
+    # build a Series explicitly so a caller that omits the amount cannot 500 the endpoint.
+    amt_col = "amount_abs" if "amount_abs" in df else ("amount" if "amount" in df else None)
+    amt = np.abs(pd.to_numeric(df[amt_col], errors="coerce").fillna(0)) if amt_col \
+        else np.zeros(len(df))
     out = []
     for prob, a in zip(p, amt):
         costs = {"allow": prob * a, "review": b["costs"]["review"],
@@ -167,7 +175,9 @@ def _predict_forecast(b: dict, rows: list[dict]) -> list[dict]:
     out = []
     for i in range(len(df)):
         row = df.iloc[[i]]
-        spend = [float(b["models"][str(h)].predict(row)[0]) for h in b["horizons"]]
+        # horizons are ints in the fitted bundle and strings after a round-trip through some stores
+        spend = [float((b["models"].get(h) or b["models"].get(str(h))).predict(row)[0])
+                 for h in b["horizons"]]
         income = float(row["income_synthetic"].iloc[0]) if "income_synthetic" in row else 0.0
         out.append({"horizon_months": b["horizons"],
                     "spend": [round(s, 2) for s in spend],

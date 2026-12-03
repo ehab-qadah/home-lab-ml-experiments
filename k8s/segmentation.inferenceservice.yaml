@@ -12,7 +12,7 @@ spec:
     maxReplicas: 1
     containers:
       - name: kserve-container
-        image: shuqba/transactions-fraud-serve:20261203
+        image: shuqba/transactions-fraud-serve:20261203c
         ports:
           - containerPort: 8080
             protocol: TCP
