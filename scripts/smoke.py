@@ -22,6 +22,18 @@ BASE = "http://192.168.10.121"
 SUFFIX = "-ml-serving.kserve.shuqba.co"
 
 
+def _clean(base: dict, feats: list[str]) -> dict:
+    """Build a JSON-safe row: NaN becomes null, or the request body is invalid JSON."""
+    out = {}
+    for f in feats:
+        v = base.get(f)
+        if isinstance(v, (int, float)):
+            out[f] = None if v != v else float(v)      # v != v  <=>  NaN
+        else:
+            out[f] = "NA" if v is None else str(v)
+    return out
+
+
 def post(model: str, row: dict) -> dict:
     payload = {"inputs": [{"name": "rows", "shape": [1, 1], "datatype": "BYTES",
                            "data": [json.dumps(row, default=str)]}]}
@@ -64,8 +76,7 @@ def main() -> int:
         for _, r in loans.head(args.rows).iterrows():
             base = r.to_dict()
             base.update({"amount": 100000.0, "duration": 24, "payments": 4000.0})
-            row = {f: (float(base[f]) if isinstance(base.get(f), (int, float)) else str(base.get(f, "NA")))
-                   for f in feats["pd-loan"]}
+            row = _clean(base, feats["pd-loan"])
             p = post(slug, row)
             if slug == "pd-loan":
                 print(f"  account {int(base['account_id']):>5}  pd={p['pd']:.4f}  {p['decision']}  "

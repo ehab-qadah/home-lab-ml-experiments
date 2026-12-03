@@ -80,8 +80,14 @@ def _loan_row(acct: int, amount: float, duration: int, payments: float) -> dict:
     base = hist.sort_values("cutoff").tail(1).iloc[0].to_dict()
     base.update({"amount": amount, "duration": duration, "payments": payments})
     feats = MODELS["pd-loan"]["features"]
-    return {f: (float(base[f]) if isinstance(base.get(f), (int, float)) else str(base.get(f, "NA")))
-            for f in feats}
+    out = {}
+    for f in feats:
+        v = base.get(f)
+        if isinstance(v, (int, float)):
+            out[f] = None if v != v else float(v)      # NaN -> null, or the body is invalid JSON
+        else:
+            out[f] = "NA" if v is None else str(v)
+    return out
 
 
 def _post(model: str, row: dict) -> dict:
