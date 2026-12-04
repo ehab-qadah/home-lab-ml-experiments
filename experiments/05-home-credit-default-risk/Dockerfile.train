@@ -1,0 +1,17 @@
+# Training image: the serving base already carries sklearn/LightGBM/SHAP, so this only adds the
+# three things a TrainJob needs and a serve pod does not — boto3 (fetch the frame), pyarrow (read
+# parquet) and MLflow (log the run). Keeping them out of the serving image keeps deploys small.
+FROM shuqba/borrower-default:latest
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app \
+    HOME=/tmp
+
+WORKDIR /app
+RUN pip install --no-cache-dir boto3 pyarrow "mlflow==3.18.*"
+
+COPY models/home-credit-default-risk /app/models/home-credit-default-risk
+
+# DATA_ROOT in src/catalog.py is parents[3] of the module, which resolves to /app here — the same
+# depth it resolves to on the host, so the paths do not fork between the two.
+CMD ["python", "-m", "src.train", "--config", "configs/credit-default.yaml"]

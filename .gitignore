@@ -39,3 +39,8 @@ artifacts/
 # OS / editor
 .DS_Store
 *.swp
+# 05 payloads only — never the whole experiment: the blanket rule that used to be here would
+# have excluded every source file from the push while the datasets were already covered.
+experiments/05-home-credit-default-risk/datasets/**/*.csv
+experiments/05-home-credit-default-risk/datasets/**/*.parquet
+experiments/05-home-credit-default-risk/**/artifacts/

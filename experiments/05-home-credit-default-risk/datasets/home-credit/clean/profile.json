@@ -1,0 +1,17 @@
+{
+  "rows_train": 307511,
+  "rows_test": 48744,
+  "columns": 178,
+  "target_rate": 0.08073,
+  "positives": 24825,
+  "aggregate_blocks": {
+    "bureau": 14,
+    "previous": 12,
+    "installments": 7,
+    "pos_cash": 8,
+    "credit_card": 9
+  },
+  "days_employed_sentinel_nulled": 55374,
+  "null_extension_source_1": 0.5638,
+  "notes": "Home Credit: 9 tables aggregated onto SK_ID_CURR; no rows dropped."
+}

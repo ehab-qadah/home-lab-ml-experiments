@@ -1,0 +1,33 @@
+# Training run for the Home Credit repayment model (R8 — training happens in the cluster).
+# The pod starts empty: `fetch_clean` pulls the aggregated frame from SeaweedFS, then the fit runs.
+# `prepare.py` (the 9-table aggregation) is data preparation and already ran on the host; re-running
+# it here would make the training job a data job and give every run its own frame.
+apiVersion: trainer.kubeflow.org/v1alpha1
+kind: TrainJob
+metadata:
+  name: hc-repayment-v5
+  namespace: ml-training
+  labels: {app: home-credit, model: repayment}
+spec:
+  runtimeRef:
+    apiGroup: trainer.kubeflow.org
+    kind: ClusterTrainingRuntime
+    name: torch-distributed          # vessel only; the command is the recipe
+  suspend: false
+  trainer:
+    image: shuqba/home-credit-train:20261203e
+    command:
+      - sh
+      - -c
+      - cd /app/models/home-credit-default-risk && python -m src.fetch_clean && python -m src.train --config configs/credit-default.yaml
+    env:
+      - {name: MLFLOW_TRACKING_URI, value: "http://192.168.10.18:5000"}
+      - {name: MLFLOW_EXPERIMENT, value: "home-credit"}
+      - {name: MLFLOW_S3_ENDPOINT_URL, value: "http://192.168.10.18:8333"}
+      - {name: AWS_ACCESS_KEY_ID, valueFrom: {secretKeyRef: {name: ml-s3-creds, key: access_key}}}
+      - {name: AWS_SECRET_ACCESS_KEY, valueFrom: {secretKeyRef: {name: ml-s3-creds, key: secret_key}}}
+      - {name: PYTHONUNBUFFERED, value: "1"}
+    numNodes: 1
+    resourcesPerNode:
+      requests: {cpu: "1", memory: 8Gi}
+      limits: {cpu: "6", memory: 20Gi}
