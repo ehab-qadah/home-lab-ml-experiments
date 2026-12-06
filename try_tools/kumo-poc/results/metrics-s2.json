@@ -1,0 +1,51 @@
+{
+  "rows": 83,
+  "validation_rows": 69,
+  "positives": 7,
+  "base_rate": 0.0843,
+  "roc_auc": 0.9305,
+  "pr_auc": 0.6292,
+  "ks": 0.7895,
+  "brier": 0.0585,
+  "threshold": 0.5,
+  "precision": 0.0,
+  "recall": 0.0,
+  "confusion": {
+    "tn": 76,
+    "fp": 0,
+    "fn": 7,
+    "tp": 0
+  },
+  "cost_matrix": {
+    "cost_fn": 10,
+    "cost_fp": 1
+  },
+  "cost_threshold": 0.11,
+  "cost_threshold_metrics": {
+    "precision": 0.2333,
+    "recall": 1.0,
+    "confusion": {
+      "tn": 53,
+      "fp": 23,
+      "fn": 0,
+      "tp": 7
+    },
+    "expected_cost": 0.2771
+  },
+  "engine_metrics": {
+    "val_loss": 0.5757514238357544,
+    "val_ap": 0.2441311627626419,
+    "val_auprc": 0.19288602471351624,
+    "val_auroc": 0.6475409865379333,
+    "test_loss": 0.20061412453651428,
+    "test_ap": 0.6291925311088562,
+    "test_auprc": 0.6082598567008972,
+    "test_auroc": 0.9304512143135071,
+    "train_loss": 0.06790880113840103,
+    "train_ap": 0.9463438987731934,
+    "train_auprc": 0.946102499961853,
+    "train_auroc": 0.9937553405761719
+  },
+  "query": "PREDICT (LOAN.STATUS = 'B') OR (LOAN.STATUS = 'D') FOR EACH LOAN.LOAN_ID",
+  "accelerator": "cpu"
+}

@@ -1,0 +1,11 @@
+# Torch is pinned to the CPU wheel: the default PyPI torch pulls ~6.5 GB of nvidia-* CUDA
+# wheels, which this box cannot use (the 3070 is on a Gen1 x1 link and is not passed into
+# the container). The CPU wheel keeps the image at ~2.9 GB instead of ~9 GB.
+--extra-index-url https://download.pytorch.org/whl/cpu
+kumo-engine==1.2.0
+torch==2.9.0+cpu
+pandas>=2.0
+pyarrow>=16
+numpy>=1.26,<3
+scikit-learn>=1.6
+pytest>=8

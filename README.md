@@ -35,6 +35,8 @@ Experiments, notebooks and training specs for the self-hosted ML platform on `sh
 ```
 experiments/          # one directory per experiment, each self-contained
   <NN>-<dataset>/     # models/<model-slug>/{src,k8s,artifacts}, docs/, ui/, k8s/
+try_tools/            # third-party tool evaluations on an existing experiment's dataset
+  <tool>-poc/         # no serving, no UI page, no TrainJob — the deliverable is a verdict
 ```
 
 | # | Experiment | What it shows |
@@ -50,6 +52,15 @@ Pocket ID. Each experiment ships `ui/site.json` and the hub renders it; the old 
 containers, images and oauth2-proxies are gone, and their hostnames 301 to the hub. Adding an
 experiment is a commit, not a deployment. Each page links back to its MLflow run, the Jupyter
 instance, the KServe endpoint and the `s3://models/<slug>/<run_id>/` bundle.
+
+## Tool evaluations (`try_tools/`)
+
+Not experiments — no model is served and no page is published; the deliverable is a verdict against
+a baseline this repo already trusts, on the same dataset bytes.
+
+| Tool | Dataset | Verdict |
+|---|---|---|
+| [`kumo-poc`](try_tools/kumo-poc/) — NVIDIA Kumo Engine, relational GNN with predictive queries | Berka (same eight tables as `03-berka-credit`) | **inconclusive**: zero engineered features, ROC-AUC **0.8791** mean of 3 runs (0.8440–0.9305) vs the `pd-loan` baseline's **0.8500** — the 0.087 spread is three times the +0.029 difference on a test third with 7 defaults. PR-AUC 0.4782 vs 0.6171. 1.08 M rows ingested in ~11 s, model in ~2 min on CPU |
 
 ## Not in this repo
 

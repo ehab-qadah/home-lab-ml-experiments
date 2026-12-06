@@ -1,0 +1,9 @@
+# data bytes never enter git (see the ml-work skill, R2/R9)
+data/
+runs/
+scratch/
+.venv/
+__pycache__/
+*.pyc
+*.parquet
+*.joblib

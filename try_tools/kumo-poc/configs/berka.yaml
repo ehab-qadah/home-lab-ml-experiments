@@ -1,0 +1,8 @@
+# Paths are defaults for this box; override with env vars or flags.
+raw_dir: /opt/data/Herms_work_repo/home-lab-ml-experiments/experiments/03-berka-credit/datasets/berka/raw
+parquet_dir: data/berka_parquet
+out_dir: runs/berka
+scratch_dir: scratch
+
+# The baseline this POC compares against (read-only, from the sibling experiment in this repo).
+baseline_json: experiments/03-berka-credit/models/pd-loan/bundle.json
