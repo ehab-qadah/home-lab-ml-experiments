@@ -1,0 +1,241 @@
+{
+  "slug": "01-bank-marketing-nn",
+  "title": "Bank marketing — will this customer subscribe?",
+  "subtitle": "A PyTorch MLP on 45k telemarketing calls, trained by a TrainJob and served by KServe.",
+  "dataset": {
+    "name": "Bank Marketing (Kaggle)",
+    "pulled_at": "2026-11-22T13:47:39+00:00",
+    "files": [],
+    "kaggle_ref": "prakharrathi25/banking-dataset-marketing-targets",
+    "target": "y",
+    "rows": null,
+    "cols": 17,
+    "clean_s3": "s3://datasets/bank-marketing/clean/",
+    "raw_s3": "s3://datasets/bank-marketing/raw/"
+  },
+  "models": [
+    {
+      "slug": "bank-marketing-nn",
+      "task": "classification",
+      "algorithm": "PyTorch MLP 128→64, dropout 0.2, batchnorm",
+      "run_id": "62ca53f0a595455ca3ab2d454573dea4",
+      "evaluation": "held_out test split",
+      "endpoint": {
+        "service": "bank-marketing",
+        "namespace": "ml-serving"
+      },
+      "threshold": 0.5,
+      "threshold_scale": "class-probability",
+      "probability_key": "probability",
+      "decision_key": "decision",
+      "score_label": "Predicted probability of subscribing",
+      "fields": [
+        {
+          "name": "age",
+          "label": "Age",
+          "type": "number",
+          "default": 39.0
+        },
+        {
+          "name": "balance",
+          "label": "Balance",
+          "type": "number",
+          "default": 448.0
+        },
+        {
+          "name": "day",
+          "label": "Day",
+          "type": "number",
+          "default": 16.0
+        },
+        {
+          "name": "campaign",
+          "label": "Campaign",
+          "type": "number",
+          "default": 2.0
+        },
+        {
+          "name": "pdays",
+          "label": "Pdays",
+          "type": "number",
+          "default": -1.0
+        },
+        {
+          "name": "previous",
+          "label": "Previous",
+          "type": "number",
+          "default": 0.0
+        },
+        {
+          "name": "job",
+          "label": "Job",
+          "type": "select",
+          "options": [
+            "admin.",
+            "blue-collar",
+            "entrepreneur",
+            "housemaid",
+            "management",
+            "retired",
+            "self-employed",
+            "services",
+            "student",
+            "technician",
+            "unemployed",
+            "unknown"
+          ],
+          "default": "admin."
+        },
+        {
+          "name": "marital",
+          "label": "Marital",
+          "type": "select",
+          "options": [
+            "divorced",
+            "married",
+            "single"
+          ],
+          "default": "divorced"
+        },
+        {
+          "name": "education",
+          "label": "Education",
+          "type": "select",
+          "options": [
+            "primary",
+            "secondary",
+            "tertiary",
+            "unknown"
+          ],
+          "default": "primary"
+        },
+        {
+          "name": "default",
+          "label": "Default",
+          "type": "select",
+          "options": [
+            "no",
+            "yes"
+          ],
+          "default": "no"
+        },
+        {
+          "name": "housing",
+          "label": "Housing",
+          "type": "select",
+          "options": [
+            "no",
+            "yes"
+          ],
+          "default": "no"
+        },
+        {
+          "name": "loan",
+          "label": "Loan",
+          "type": "select",
+          "options": [
+            "no",
+            "yes"
+          ],
+          "default": "no"
+        },
+        {
+          "name": "contact",
+          "label": "Contact",
+          "type": "select",
+          "options": [
+            "cellular",
+            "telephone",
+            "unknown"
+          ],
+          "default": "cellular"
+        },
+        {
+          "name": "month",
+          "label": "Month",
+          "type": "select",
+          "options": [
+            "apr",
+            "aug",
+            "dec",
+            "feb",
+            "jan",
+            "jul",
+            "jun",
+            "mar",
+            "may",
+            "nov",
+            "oct",
+            "sep"
+          ],
+          "default": "apr"
+        },
+        {
+          "name": "poutcome",
+          "label": "Poutcome",
+          "type": "select",
+          "options": [
+            "failure",
+            "other",
+            "success",
+            "unknown"
+          ],
+          "default": "failure"
+        }
+      ],
+      "metrics": [
+        {
+          "key": "roc_auc",
+          "value": 0.8389,
+          "unit": null,
+          "why": "Held-out ROC-AUC on the test split — the headline number."
+        },
+        {
+          "key": "pr_auc",
+          "value": 0.4779,
+          "unit": null,
+          "why": "Precision–recall area. The honest metric when the positive class is rare, because ROC flatters models at low base rates."
+        },
+        {
+          "key": "base_rate",
+          "value": 0.1147,
+          "unit": "",
+          "why": "Share of customers who actually subscribed; everything below must be read against it."
+        },
+        {
+          "key": "lift",
+          "value": 4.98,
+          "unit": "×",
+          "why": "How much better than random targeting at the shipped operating point."
+        }
+      ],
+      "baseline": {
+        "label": "random targeting",
+        "metrics": [
+          {
+            "key": "roc_auc",
+            "value": 0.5,
+            "why": "A coin flip is the floor any model must clear."
+          }
+        ]
+      },
+      "caveats": [
+        "Trained on a 2012–2014 Portuguese retail bank campaign; the response rate and channel mix are historical."
+      ]
+    }
+  ],
+  "trainjobs": [
+    {
+      "name": "bank-marketing-nn",
+      "namespace": "ml-training",
+      "image": "shuqba/bank-marketing:20261203",
+      "runtime": "torch-distributed",
+      "status": "Complete"
+    }
+  ],
+  "stack": {
+    "MLflow run": "https://mlflow.shuqba.co/#/experiments/1/runs/62ca53f0a595455ca3ab2d454573dea4",
+    "Jupyter": "https://jupyter.shuqba.co",
+    "KServe service": "bank-marketing.ml-serving"
+  }
+}

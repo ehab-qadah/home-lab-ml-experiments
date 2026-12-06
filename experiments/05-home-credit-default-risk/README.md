@@ -25,7 +25,7 @@ Generated from the `ml-work` scaffold, then built out for this dataset.
 ```
 models/home-credit-default-risk/   this model: configs, src, tests, Dockerfile        (R1)
 datasets/home-credit/              raw bytes + MANIFEST.json + clean/ (git-ignored)   (R2)
-ui/                                tailnet-only page: form + dataset + metrics        (R3-R6)
+ui/site.json                       this experiment's page spec, rendered by hub/       (R3-R6)
 k8s/                               InferenceService, TrainJob
 packaging/export_ui_data.py        builds ui/data/summary.json from the real artefacts
 scripts/00..10                     build, pull, profile, train, import, deploy, smoke, ui
@@ -42,7 +42,7 @@ docs/                              01 dataset profile, 02 approach research
 ./scripts/04_import_image.sh
 ./scripts/05_deploy.sh <mlflow_run_id>      # KServe InferenceService
 ./scripts/06_smoke.sh
-./scripts/10_ui.sh                          # UI container on ehabnet, gated by Pocket ID
+./scripts/10_ui.sh                          # rebuild + validate ui/site.json (no container)
 ```
 
 ## Deployed
@@ -50,7 +50,7 @@ docs/                              01 dataset profile, 02 approach research
 | What | Where |
 |---|---|
 | Endpoint | `home-credit-default-risk.ml-serving` (KServe Standard) via Envoy |
-| UI | https://home-credit.shuqba.co — tailnet-only, Pocket ID SSO (client `d539369b`) |
+| UI | https://ml.shuqba.co/05-home-credit-default-risk/ — rendered by `hub/` from `ui/site.json` |
 | Run | https://mlflow.shuqba.co — experiment `home-credit` |
 | Bundle | `s3://models/home-credit-default-risk/04113101589f40d4a5e7ef95802b1f1c/` |
 | Clean frames | `s3://datasets/home-credit/clean/{train,test}.parquet` |

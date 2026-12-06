@@ -1,0 +1,379 @@
+{
+  "slug": "03-berka-credit",
+  "title": "Berka — income, default and score on real bank records",
+  "subtitle": "Three models over the Berka ledger: a surplus forecast, a calibrated PD and a scorecard mapped from it.",
+  "dataset": {
+    "name": "Berka (PKDD'99 financial dataset)",
+    "pulled_at": null,
+    "files": [
+      {
+        "name": "trans.csv",
+        "bytes": 69406578,
+        "sha256": "75ab2f39df9d79d79c5c900de90ddd28"
+      },
+      {
+        "name": "order.csv",
+        "bytes": 273800,
+        "sha256": "035930fa6acd2ca42a935e654b21e1bb"
+      },
+      {
+        "name": "account.csv",
+        "bytes": 155356,
+        "sha256": "58d7f50abd72e9b1a5568346f74bb54c"
+      },
+      {
+        "name": "disp.csv",
+        "bytes": 129716,
+        "sha256": "ebd801f77b6d322e8ebc08e52f188e7c"
+      },
+      {
+        "name": "client.csv",
+        "bytes": 94820,
+        "sha256": "e435c6b92d246f4f0dfd5e2827469d74"
+      },
+      {
+        "name": "card.csv",
+        "bytes": 31588,
+        "sha256": "fc669bde6adf6457d87421c0bfb218e9"
+      },
+      {
+        "name": "loan.csv",
+        "bytes": 27037,
+        "sha256": "68535f609a254aa7a3f03dd8e27dcb82"
+      },
+      {
+        "name": "district.csv",
+        "bytes": 6574,
+        "sha256": "7f03cf3b9b82f0fdcc3abdf6cc716f14"
+      }
+    ],
+    "target": "loan status",
+    "clean_s3": "s3://datasets/berka/clean/",
+    "raw_s3": "s3://datasets/berka/raw/",
+    "notes": [
+      "Real bank records, 1993-1998. Small: 682 loans."
+    ]
+  },
+  "models": [
+    {
+      "slug": "income-forecast",
+      "task": "regression",
+      "algorithm": "LightGBM regressor",
+      "run_id": "98e8e32b",
+      "evaluation": "temporal holdout",
+      "endpoint": {
+        "service": "income-forecast",
+        "namespace": "ml-serving"
+      },
+      "probability_key": "surplus",
+      "decision_key": "surplus",
+      "score_label": "Predicted monthly surplus (3 horizons)",
+      "fields": [
+        {
+          "name": "income_lag1",
+          "label": "Income last month",
+          "type": "number",
+          "default": 3756.1
+        },
+        {
+          "name": "spending_lag1",
+          "label": "Spending last month",
+          "type": "number",
+          "default": 2736.6
+        }
+      ],
+      "base_row": {
+        "income_lag1": 3756.1,
+        "income_lag2": 3754.4,
+        "income_lag3": 3750.5,
+        "income_roll3": 3749.3999999999996,
+        "income_roll6": 3747.2166666666667,
+        "month_num": 0.0,
+        "n_income": 2.0,
+        "n_spend": 3.0,
+        "spending_lag1": 2736.6,
+        "spending_lag2": 2466.6,
+        "spending_lag3": 2916.6,
+        "spending_roll3": 4723.266666666666,
+        "spending_roll6": 3874.933333333333,
+        "surplus_lag1": 1019.5,
+        "surplus_lag2": 1287.8000000000002,
+        "surplus_lag3": 833.9000000000001,
+        "surplus_roll3": -973.8666666666668,
+        "surplus_roll6": -127.7166666666667
+      },
+      "metrics": [
+        {
+          "key": "h1_skill_vs_naive",
+          "value": 0.358,
+          "unit": null,
+          "why": "Improvement over carry-forward: the only forecast number that means anything, because a forecast must beat naive."
+        },
+        {
+          "key": "h2_skill_vs_naive",
+          "value": 0.368,
+          "unit": null,
+          "why": "Improvement over carry-forward two periods ahead."
+        },
+        {
+          "key": "h3_skill_vs_naive",
+          "value": 0.383,
+          "unit": null,
+          "why": "Improvement over carry-forward three periods ahead."
+        },
+        {
+          "key": "r2",
+          "value": 0.4656,
+          "unit": null,
+          "why": "Share of variance explained on the holdout; the skill numbers are the comparable ones."
+        }
+      ],
+      "caveats": [
+        "The form edits two lag values; the other 16 features come from a real panel row (base_row) so the endpoint receives a coherent account history.",
+        "Forecast horizon is months, not days, and is measured on one bank's ledger."
+      ]
+    },
+    {
+      "slug": "pd-loan",
+      "task": "classification",
+      "algorithm": "LightGBM + isotonic calibration",
+      "run_id": "b18c90d6",
+      "evaluation": "temporal holdout",
+      "endpoint": {
+        "service": "pd-loan",
+        "namespace": "ml-serving"
+      },
+      "threshold": 0.03,
+      "threshold_scale": "calibrated",
+      "probability_key": "pd",
+      "decision_key": "decision",
+      "score_label": "Calibrated probability of default",
+      "fields": [
+        {
+          "name": "amount",
+          "label": "Loan amount",
+          "type": "number",
+          "default": 100000.0
+        },
+        {
+          "name": "duration",
+          "label": "Duration (months)",
+          "type": "number",
+          "default": 24
+        },
+        {
+          "name": "payments",
+          "label": "Monthly payment",
+          "type": "number",
+          "default": 4000.0
+        }
+      ],
+      "base_row": {
+        "age_at_loan": 45.95482546201232,
+        "amount": 100000.0,
+        "avg_salary": 9650.0,
+        "balance": null,
+        "balance_last": 20100.0,
+        "balance_mean": 12250.0,
+        "crimes_95": 2985.0,
+        "crimes_96": 2804.0,
+        "days_since_last_txn": 15.0,
+        "district_id_client": 30.0,
+        "district_name": null,
+        "dob": null,
+        "duration": 24.0,
+        "entrepreneurs_per_1000": 100.0,
+        "female": 1.0,
+        "frequency": null,
+        "income_12m": 20100.0,
+        "is_1993_opened": 1.0,
+        "loan_to_income": null,
+        "max_amount_12m": 9900.0,
+        "mean_amount_12m": 5025.0,
+        "mun_2000_9999": 8.0,
+        "mun_500_1999": 13.0,
+        "mun_gt10000": 2.0,
+        "mun_lt499": 15.0,
+        "n_cities": 10.0,
+        "n_distinct_k": 0.0,
+        "n_txn_12m": 4.0,
+        "n_txn_total": 4.0,
+        "negative_balance_share": 0.0,
+        "payment_to_surplus": null,
+        "payments": 4000.0,
+        "population": 94812.0,
+        "region": null,
+        "spend_12m": 0.0,
+        "spend_income_ratio": 0.0,
+        "surplus_12m": 20100.0,
+        "unemp_95": 3.38,
+        "unemp_96": 3.67,
+        "urban_ratio": 81.8,
+        "client_id": 0
+      },
+      "metrics": [
+        {
+          "key": "roc_auc",
+          "value": 0.8557,
+          "unit": null,
+          "why": "Probability a random positive is ranked above a random negative. The headline discrimination number; 0.5 is a coin flip."
+        },
+        {
+          "key": "pr_auc",
+          "value": 0.6313,
+          "unit": null,
+          "why": "Precision–recall area. The honest metric when the positive class is rare, because ROC flatters models at low base rates."
+        },
+        {
+          "key": "ks",
+          "value": 0.54,
+          "unit": null,
+          "why": "Largest gap between the cumulative positive and negative distributions — what a credit scorecard reports for one cut-off."
+        },
+        {
+          "key": "brier",
+          "value": 0.0645,
+          "unit": null,
+          "why": "Mean squared error of the calibrated probability: scores the numbers themselves, not just their order."
+        }
+      ],
+      "baseline": {
+        "label": "logistic",
+        "metrics": [
+          {
+            "key": "roc_auc",
+            "value": 0.8242,
+            "unit": null,
+            "why": "Probability a random positive is ranked above a random negative. The headline discrimination number; 0.5 is a coin flip."
+          }
+        ]
+      },
+      "caveats": [
+        "682 loans with 76 defaults: every interval here is wide — do not trust the model harder than the sample.",
+        "The form edits amount, duration and payment; the other 38 features come from a real loan row with identifiers masked, so the request is coherent and nobody is identifiable."
+      ]
+    },
+    {
+      "slug": "credit-score",
+      "task": "scoring",
+      "algorithm": "PDO mapping of the PD",
+      "run_id": "c5f969e2",
+      "evaluation": "temporal holdout",
+      "endpoint": {
+        "service": "credit-score",
+        "namespace": "ml-serving"
+      },
+      "probability_key": "score",
+      "decision_key": "band",
+      "score_label": "Credit score (PDO scale)",
+      "fields": [
+        {
+          "name": "amount",
+          "label": "Loan amount",
+          "type": "number",
+          "default": 100000.0
+        },
+        {
+          "name": "duration",
+          "label": "Duration (months)",
+          "type": "number",
+          "default": 24
+        },
+        {
+          "name": "payments",
+          "label": "Monthly payment",
+          "type": "number",
+          "default": 4000.0
+        }
+      ],
+      "base_row": {
+        "age_at_loan": 45.95482546201232,
+        "amount": 100000.0,
+        "avg_salary": 9650.0,
+        "balance": null,
+        "balance_last": 20100.0,
+        "balance_mean": 12250.0,
+        "crimes_95": 2985.0,
+        "crimes_96": 2804.0,
+        "days_since_last_txn": 15.0,
+        "district_id_client": 30.0,
+        "district_name": null,
+        "dob": null,
+        "duration": 24.0,
+        "entrepreneurs_per_1000": 100.0,
+        "female": 1.0,
+        "frequency": null,
+        "income_12m": 20100.0,
+        "is_1993_opened": 1.0,
+        "loan_to_income": null,
+        "max_amount_12m": 9900.0,
+        "mean_amount_12m": 5025.0,
+        "mun_2000_9999": 8.0,
+        "mun_500_1999": 13.0,
+        "mun_gt10000": 2.0,
+        "mun_lt499": 15.0,
+        "n_cities": 10.0,
+        "n_distinct_k": 0.0,
+        "n_txn_12m": 4.0,
+        "n_txn_total": 4.0,
+        "negative_balance_share": 0.0,
+        "payment_to_surplus": null,
+        "payments": 4000.0,
+        "population": 94812.0,
+        "region": null,
+        "spend_12m": 0.0,
+        "spend_income_ratio": 0.0,
+        "surplus_12m": 20100.0,
+        "unemp_95": 3.38,
+        "unemp_96": 3.67,
+        "urban_ratio": 81.8,
+        "client_id": 0
+      },
+      "metrics": [
+        {
+          "key": "spearman_vs_credit_score",
+          "value": -1.0,
+          "unit": null,
+          "why": "Monotone by construction: the mapping must order accounts exactly as the PD does."
+        },
+        {
+          "key": "band_D_mean_index",
+          "value": 0.555,
+          "unit": null,
+          "why": "Default rate in band D — the band must point the same way the PD does."
+        }
+      ],
+      "caveats": [
+        "A score is a monotone re-expression of the PD, not new information: this model has the AUC of pd-loan."
+      ]
+    }
+  ],
+  "trainjobs": [
+    {
+      "name": "berka-income-forecast",
+      "namespace": "ml-training",
+      "image": "shuqba/berka-models:verify0103",
+      "runtime": "kubeflow trainer",
+      "status": "Complete"
+    },
+    {
+      "name": "berka-pd-loan",
+      "namespace": "ml-training",
+      "image": "shuqba/berka-models:verify0103",
+      "runtime": "kubeflow trainer",
+      "status": "Complete"
+    },
+    {
+      "name": "berka-credit-score",
+      "namespace": "ml-training",
+      "image": "shuqba/berka-models:verify0103",
+      "runtime": "kubeflow trainer",
+      "status": "Complete"
+    }
+  ],
+  "stack": {
+    "MLflow": "https://mlflow.shuqba.co",
+    "Jupyter": "https://jupyter.shuqba.co",
+    "KServe services": "income-forecast, pd-loan, credit-score (ml-serving)"
+  }
+}

@@ -1,20 +1,18 @@
 #!/usr/bin/env bash
-# Build + (re)start the UI container. The UI has no host ports: shuqba-edge reaches it by name.
-source "$(dirname "$0")/_common.sh"
+# Publish this experiment's page to ml-hub. There is no UI container to build any more: the hub
+# renders experiments/<slug>/ui/site.json, which lives in this repo, so publishing is a commit.
+#
+#   ./scripts/10_ui.sh          rebuild site.json from the artefacts
+#   ./scripts/10_ui.sh --check  validate only (what CI runs)
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+SLUG="$(basename "$(cd "$(dirname "$0")/.." && pwd)")"
 
-UI_IMAGE="${UI_IMAGE:-shuqba/borrower-risk-ui:latest}"
-UI_NAME="${UI_NAME:-borrower-risk-ui}"
+if [[ "${1:-}" == "--check" ]]; then
+  python3 "$ROOT/hub/sitecheck.py" "$ROOT/experiments/$SLUG/ui/site.json"
+  exit 0
+fi
 
-docker build -q -f "${EXPERIMENT_DIR}/ui/Dockerfile" -t "${UI_IMAGE}" "${EXPERIMENT_DIR}"
-docker rm -f "${UI_NAME}" >/dev/null 2>&1 || true
-docker run -d --name "${UI_NAME}" --network ehabnet --restart unless-stopped \
-  --label com.shuqba.service="${UI_NAME}" \
-  -e PREDICTOR_BASE="${PREDICTOR_BASE:-http://192.168.10.121}" \
-  -e PREDICTOR_HOST="${PREDICTOR_HOST:-${SERVICE}-${NAMESPACE:-ml-serving}.kserve.shuqba.co}" \
-  -e SERVICE_NAME="${SERVICE}" \
-  -e MLFLOW_RUN_ID="${MLFLOW_RUN_ID:-3763ea47064b4dc1ba3a956ae0a4f003}" \
-  "${UI_IMAGE}"
-
-sleep 4
-echo "[ui] local health: $(docker exec "${UI_NAME}" curl -s localhost:8080/healthz)"
-echo "[ui] container ip: $(docker inspect "${UI_NAME}" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}')"
+python3 "$ROOT/hub/tools/build_sites.py" "$SLUG"
+python3 "$ROOT/hub/sitecheck.py" "$ROOT/experiments/$SLUG/ui/site.json"
+echo "[ui] $SLUG published — ml-hub rescans within 30s, no restart: https://ml.shuqba.co/$SLUG/"

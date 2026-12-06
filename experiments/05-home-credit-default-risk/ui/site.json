@@ -1,0 +1,322 @@
+{
+  "slug": "05-home-credit-default-risk",
+  "title": "Home Credit — will this applicant repay?",
+  "subtitle": "A calibrated default probability learned from 307,511 applications, trained by a TrainJob and served by KServe in the k3s guest.",
+  "dataset": {
+    "name": "Home Credit Default Risk",
+    "kaggle_ref": "home-credit-default-risk",
+    "rows": 307511,
+    "cols": 178,
+    "target": "TARGET",
+    "positives": 24825,
+    "rate": 0.080729,
+    "pulled_at": "2026-12-03T18:42:11+00:00",
+    "raw_bytes": 2684261617,
+    "files": [
+      {
+        "name": "installments_payments.csv",
+        "bytes": 723118349,
+        "sha256": "428c2e2496e4d6d6"
+      },
+      {
+        "name": "credit_card_balance.csv",
+        "bytes": 424582605,
+        "sha256": "a9cdc48900d55131"
+      },
+      {
+        "name": "previous_application.csv",
+        "bytes": 404973293,
+        "sha256": "5046cd657ee04df2"
+      },
+      {
+        "name": "POS_CASH_balance.csv",
+        "bytes": 392703158,
+        "sha256": "0e13bc573ffa8fc2"
+      },
+      {
+        "name": "bureau_balance.csv",
+        "bytes": 375592889,
+        "sha256": "33e09f06174c26f0"
+      },
+      {
+        "name": "bureau.csv",
+        "bytes": 170016717,
+        "sha256": "9d799143423f2807"
+      },
+      {
+        "name": "application_train.csv",
+        "bytes": 166133370,
+        "sha256": "52e96b895b1112e1"
+      },
+      {
+        "name": "application_test.csv",
+        "bytes": 26567651,
+        "sha256": "a36161331d839150"
+      },
+      {
+        "name": "sample_submission.csv",
+        "bytes": 536202,
+        "sha256": "95258f8383ad9da4"
+      },
+      {
+        "name": "HomeCredit_columns_description.csv",
+        "bytes": 37383,
+        "sha256": "eef7665398228a80"
+      }
+    ],
+    "clean_s3": "s3://datasets/home-credit/clean/",
+    "raw_s3": "s3://datasets/home-credit/raw/",
+    "manifest": "datasets/home-credit/MANIFEST.json"
+  },
+  "models": [
+    {
+      "slug": "lightgbm-pd",
+      "task": "classification",
+      "algorithm": "LightGBM + isotonic calibration",
+      "run_id": "04113101589f40d4a5e7ef95802b1f1c",
+      "evaluation": "out_of_fold",
+      "endpoint": {
+        "service": "home-credit-default-risk",
+        "namespace": "ml-serving"
+      },
+      "threshold": 0.0888,
+      "threshold_scale": "calibrated_oof",
+      "probability_key": "pd",
+      "decision_key": "decision",
+      "score_label": "Calibrated probability of default",
+      "fields": [
+        {
+          "name": "AMT_INCOME_TOTAL",
+          "label": "Total income",
+          "type": "number",
+          "default": 144000.0
+        },
+        {
+          "name": "AMT_CREDIT",
+          "label": "Credit amount",
+          "type": "number",
+          "default": 1155226.5
+        },
+        {
+          "name": "AMT_ANNUITY",
+          "label": "Annuity",
+          "type": "number",
+          "default": 38308.5
+        },
+        {
+          "name": "AMT_GOODS_PRICE",
+          "label": "Goods price",
+          "type": "number",
+          "default": 1035000.0
+        },
+        {
+          "name": "DAYS_BIRTH",
+          "label": "Age in days (negative)",
+          "type": "number",
+          "default": -19212
+        },
+        {
+          "name": "DAYS_EMPLOYED",
+          "label": "Employed, days (negative)",
+          "type": "number",
+          "default": -118.0
+        },
+        {
+          "name": "CNT_FAM_MEMBERS",
+          "label": "Family members",
+          "type": "number",
+          "default": 2.0
+        },
+        {
+          "name": "CNT_CHILDREN",
+          "label": "Children",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "name": "CODE_GENDER",
+          "label": "Gender",
+          "type": "select",
+          "options": [
+            "F",
+            "M"
+          ],
+          "default": "F"
+        },
+        {
+          "name": "NAME_CONTRACT_TYPE",
+          "label": "Contract",
+          "type": "select",
+          "options": [
+            "Cash loans",
+            "Revolving loans"
+          ],
+          "default": "Cash loans"
+        },
+        {
+          "name": "NAME_EDUCATION_TYPE",
+          "label": "Education",
+          "type": "select",
+          "options": [
+            "Secondary / secondary special",
+            "Higher education",
+            "Incomplete higher",
+            "Lower secondary",
+            "Academic degree"
+          ],
+          "default": "Secondary / secondary special"
+        },
+        {
+          "name": "NAME_FAMILY_STATUS",
+          "label": "Family status",
+          "type": "select",
+          "options": [
+            "Married",
+            "Single / not married",
+            "Civil marriage",
+            "Separated",
+            "Widow"
+          ],
+          "default": "Married"
+        },
+        {
+          "name": "FLAG_OWN_CAR",
+          "label": "Owns car",
+          "type": "select",
+          "options": [
+            "Y",
+            "N"
+          ],
+          "default": "Y"
+        },
+        {
+          "name": "FLAG_OWN_REALTY",
+          "label": "Owns realty",
+          "type": "select",
+          "options": [
+            "Y",
+            "N"
+          ],
+          "default": "Y"
+        }
+      ],
+      "metrics": [
+        {
+          "key": "roc_auc",
+          "value": 0.7849,
+          "unit": null,
+          "why": "Probability a random positive is ranked above a random negative. The headline discrimination number; 0.5 is a coin flip."
+        },
+        {
+          "key": "pr_auc",
+          "value": 0.2712,
+          "unit": null,
+          "why": "Precision–recall area. The honest metric when the positive class is rare, because ROC flatters models at low base rates."
+        },
+        {
+          "key": "ks",
+          "value": 0.428,
+          "unit": null,
+          "why": "Largest gap between the cumulative positive and negative distributions — what a credit scorecard reports for one cut-off."
+        },
+        {
+          "key": "brier",
+          "value": 0.0661,
+          "unit": null,
+          "why": "Mean squared error of the calibrated probability: scores the numbers themselves, not just their order."
+        },
+        {
+          "key": "log_loss",
+          "value": 0.2377,
+          "unit": null,
+          "why": "Penalises confident wrong probabilities; comparable across model families."
+        },
+        {
+          "key": "precision",
+          "value": 0.1859,
+          "unit": null,
+          "why": "Of applicants flagged risky, the share who genuinely default."
+        },
+        {
+          "key": "recall",
+          "value": 0.6943,
+          "unit": null,
+          "why": "Of the rows that really are positive, the share caught."
+        },
+        {
+          "key": "specificity",
+          "value": 0.7329,
+          "unit": null,
+          "why": "Of the rows that are genuinely negative, the share correctly cleared."
+        }
+      ],
+      "baseline": {
+        "label": "logistic",
+        "metrics": [
+          {
+            "key": "roc_auc",
+            "value": 0.7669,
+            "unit": null,
+            "why": "Probability a random positive is ranked above a random negative. The headline discrimination number; 0.5 is a coin flip."
+          },
+          {
+            "key": "expected cost",
+            "value": 0.516,
+            "unit": null,
+            "why": "Expected cost per applicant under the same 10:1 matrix; the boosted model must beat it to justify its complexity."
+          }
+        ]
+      },
+      "policy": {
+        "summary": "At a 10:1 cost ratio the cost-optimal cut declines 30.2 % of applicants to catch 69.4 % of defaults. Most flagged applicants repay — that is the arithmetic of a rare event at this discrimination, not a defect.",
+        "items": [
+          {
+            "label": "threshold",
+            "value": "0.0888"
+          },
+          {
+            "label": "decline rate",
+            "value": "30.2 %"
+          },
+          {
+            "label": "recall",
+            "value": "69.4 %"
+          },
+          {
+            "label": "precision",
+            "value": "18.6 %"
+          },
+          {
+            "label": "cost / applicant",
+            "value": "0.4923"
+          },
+          {
+            "label": "caught / missed",
+            "value": "17,236 / 7,589"
+          }
+        ]
+      },
+      "caveats": [
+        "The threshold is a policy choice, not a property of the model: it equals cost(FN) / (cost(FN) + cost(FP)) on calibrated out-of-fold scores.",
+        "Only 14 application-time fields are asked for; the other 163 are bureau history the model treats as unknown, so a partial row scores near the base rate.",
+        "SHAP reason codes are currently unavailable for this model (explainer/feature count mismatch) — predictions and decisions are unaffected."
+      ]
+    }
+  ],
+  "trainjobs": [
+    {
+      "name": "hc-repayment-v5",
+      "namespace": "ml-training",
+      "image": "shuqba/home-credit-train:20261203e",
+      "runtime": "kubeflow trainer / torch-distributed (vessel only)",
+      "status": "Complete"
+    }
+  ],
+  "stack": {
+    "MLflow run": "https://mlflow.shuqba.co/#/experiments/6/runs/04113101589f40d4a5e7ef95802b1f1c",
+    "Jupyter": "https://jupyter.shuqba.co",
+    "KServe service": "home-credit-default-risk.ml-serving",
+    "Bundle": "s3://models/home-credit-default-risk/04113101589f40d4a5e7ef95802b1f1c/",
+    "Kaggle": "https://www.kaggle.com/competitions/home-credit-default-risk/overview"
+  }
+}

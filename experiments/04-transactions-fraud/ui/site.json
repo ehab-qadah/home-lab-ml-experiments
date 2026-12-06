@@ -1,0 +1,719 @@
+{
+  "slug": "04-transactions-fraud",
+  "title": "Transactions — fraud, forecasts and two honest negatives",
+  "subtitle": "Five models on 2M transactions at a 0.15 % fraud rate, including results that did not work and say so.",
+  "dataset": {
+    "name": "Transactions fraud dataset (Kaggle)",
+    "pulled_at": "2026-12-03T13:06:44+00:00",
+    "files": [
+      {
+        "name": "raw/transactions_data.csv",
+        "bytes": 1258531040,
+        "sha256": "26a5365ffa3423b41080989afcbeaa7f"
+      },
+      {
+        "name": "transactions_data.csv",
+        "bytes": 1258531040,
+        "sha256": "26a5365ffa3423b41080989afcbeaa7f"
+      },
+      {
+        "name": "raw/train_fraud_labels.json",
+        "bytes": 159083088,
+        "sha256": "7f66b38200764f0c5658127f6fe8077f"
+      },
+      {
+        "name": "train_fraud_labels.json",
+        "bytes": 159083088,
+        "sha256": "7f66b38200764f0c5658127f6fe8077f"
+      },
+      {
+        "name": "cards_data.csv",
+        "bytes": 509860,
+        "sha256": "894f52fbe1a2d4ea71c98256d51ea95e"
+      },
+      {
+        "name": "raw/cards_data.csv",
+        "bytes": 509860,
+        "sha256": "894f52fbe1a2d4ea71c98256d51ea95e"
+      },
+      {
+        "name": "raw/users_data.csv",
+        "bytes": 164831,
+        "sha256": "5d0e5f5a1bc49ade9bd2d2de2ad98b9f"
+      },
+      {
+        "name": "users_data.csv",
+        "bytes": 164831,
+        "sha256": "5d0e5f5a1bc49ade9bd2d2de2ad98b9f"
+      },
+      {
+        "name": "mcc_codes.json",
+        "bytes": 4716,
+        "sha256": "ebe6c6869188b1af6cf4c8a904d4b59a"
+      },
+      {
+        "name": "raw/mcc_codes.json",
+        "bytes": 4716,
+        "sha256": "ebe6c6869188b1af6cf4c8a904d4b59a"
+      }
+    ],
+    "target": "is_fraud",
+    "rows": 2000000,
+    "rate": 0.001505,
+    "positives": 3010,
+    "clean_s3": "s3://datasets/transactions-fraud/clean/",
+    "raw_s3": "s3://datasets/transactions-fraud/raw/",
+    "notes": [
+      "Capped from 8.9M labelled rows to 2M for CPU training; the fraud rate is preserved."
+    ]
+  },
+  "models": [
+    {
+      "slug": "fraud-deep",
+      "task": "classification",
+      "algorithm": "unknown",
+      "run_id": "a6271adbedc240bab31fd9a738f585d2",
+      "evaluation": "held-out test split",
+      "endpoint": {
+        "service": "fraud-deep",
+        "namespace": "ml-serving"
+      },
+      "threshold": 0.045,
+      "threshold_scale": "cost-optimal on test",
+      "probability_key": "probability",
+      "decision_key": "decision",
+      "score_label": "Fraud probability",
+      "fields": [
+        {
+          "name": "amount_abs_log",
+          "label": "Amount Abs Log",
+          "type": "number",
+          "default": 4.2
+        },
+        {
+          "name": "hour",
+          "label": "Hour",
+          "type": "number",
+          "default": 14
+        },
+        {
+          "name": "dow",
+          "label": "Dow",
+          "type": "number",
+          "default": 2
+        },
+        {
+          "name": "month",
+          "label": "Month",
+          "type": "number",
+          "default": 6
+        },
+        {
+          "name": "is_online",
+          "label": "Is Online",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "name": "has_error",
+          "label": "Has Error",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "name": "credit_limit",
+          "label": "Credit Limit",
+          "type": "number",
+          "default": 12000
+        },
+        {
+          "name": "current_age",
+          "label": "Current Age",
+          "type": "number",
+          "default": 45
+        },
+        {
+          "name": "credit_score",
+          "label": "Credit Score",
+          "type": "number",
+          "default": 720
+        },
+        {
+          "name": "yearly_income",
+          "label": "Yearly Income",
+          "type": "number",
+          "default": 60000
+        },
+        {
+          "name": "total_debt",
+          "label": "Total Debt",
+          "type": "number",
+          "default": 120000
+        },
+        {
+          "name": "num_credit_cards",
+          "label": "Num Credit Cards",
+          "type": "number",
+          "default": 4
+        },
+        {
+          "name": "mcc",
+          "label": "Mcc",
+          "type": "category",
+          "default": "5411"
+        },
+        {
+          "name": "use_chip",
+          "label": "Use Chip",
+          "type": "category",
+          "default": "Swipe Transaction"
+        },
+        {
+          "name": "card_brand",
+          "label": "Card Brand",
+          "type": "category",
+          "default": "Mastercard"
+        },
+        {
+          "name": "card_type",
+          "label": "Card Type",
+          "type": "category",
+          "default": "Debit"
+        },
+        {
+          "name": "merchant_state",
+          "label": "Merchant State",
+          "type": "category",
+          "default": "CA"
+        }
+      ],
+      "metrics": [
+        {
+          "key": "test_pr_auc",
+          "value": 0.5514,
+          "unit": null,
+          "why": "Held-out PR-AUC — the number to quote at a fraction-of-a-percent positive rate."
+        },
+        {
+          "key": "test_roc_auc",
+          "value": 0.9861,
+          "unit": null,
+          "why": "Held-out ROC-AUC — how the model ranks a row it has never seen."
+        },
+        {
+          "key": "test_precision",
+          "value": 0.3867,
+          "unit": null,
+          "why": "Precision at the shipped threshold on held-out data."
+        },
+        {
+          "key": "test_recall",
+          "value": 0.7404,
+          "unit": null,
+          "why": "Recall at the shipped threshold on held-out data."
+        },
+        {
+          "key": "test_f1",
+          "value": 0.508,
+          "unit": null,
+          "why": "Harmonic mean of precision and recall at the shipped threshold."
+        },
+        {
+          "key": "test_cost_per_txn",
+          "value": 0.0097,
+          "unit": "$",
+          "why": "Expected cost per transaction at the shipped threshold, in the currency of the cost matrix."
+        }
+      ],
+      "caveats": [
+        "Fraud is 0.15 % of transactions; precision of 0.39 means most alerts are false alarms, which is the realistic operating point at this base rate."
+      ]
+    },
+    {
+      "slug": "expense-forecast",
+      "task": "regression",
+      "algorithm": "unknown",
+      "run_id": "28c1509865ea4b6ba23fb0a1497a8e59",
+      "evaluation": "held-out test split",
+      "endpoint": {
+        "service": "expense-forecast",
+        "namespace": "ml-serving"
+      },
+      "threshold": null,
+      "threshold_scale": "cost-optimal on test",
+      "probability_key": "score",
+      "decision_key": "decision",
+      "score_label": "Forecast expense",
+      "fields": [
+        {
+          "name": "spend_l1",
+          "label": "Spend (t-1)",
+          "type": "number",
+          "default": 495.27
+        },
+        {
+          "name": "spend_l2",
+          "label": "Spend (t-2)",
+          "type": "number",
+          "default": 495.38
+        },
+        {
+          "name": "spend_l3",
+          "label": "Spend (t-3)",
+          "type": "number",
+          "default": 495.49
+        },
+        {
+          "name": "spend_roll3",
+          "label": "Spend Roll3",
+          "type": "number",
+          "default": 516.18
+        },
+        {
+          "name": "n_txn_l1",
+          "label": "N Txn (t-1)",
+          "type": "number",
+          "default": 13
+        },
+        {
+          "name": "online_share_l1",
+          "label": "Online Share (t-1)",
+          "type": "number",
+          "default": 0.06
+        },
+        {
+          "name": "avg_ticket_l1",
+          "label": "Avg Ticket (t-1)",
+          "type": "number",
+          "default": 38.72
+        },
+        {
+          "name": "n_merchants_l1",
+          "label": "N Merchants (t-1)",
+          "type": "number",
+          "default": 9
+        },
+        {
+          "name": "income_synthetic",
+          "label": "Income Synthetic",
+          "type": "number",
+          "default": 3328.92
+        },
+        {
+          "name": "credit_score",
+          "label": "Credit Score",
+          "type": "number",
+          "default": 715
+        }
+      ],
+      "metrics": [
+        {
+          "key": "h1_skill_vs_naive",
+          "value": 0.2423,
+          "unit": null,
+          "why": "Improvement over carry-forward: the only forecast number that means anything, because a forecast must beat naive."
+        },
+        {
+          "key": "h2_skill_vs_naive",
+          "value": 0.2573,
+          "unit": null,
+          "why": "Improvement over carry-forward two periods ahead."
+        },
+        {
+          "key": "h3_skill_vs_naive",
+          "value": 0.2527,
+          "unit": null,
+          "why": "Improvement over carry-forward three periods ahead."
+        },
+        {
+          "key": "h1_mae",
+          "value": 260.1231,
+          "unit": "$",
+          "why": "Mean absolute error one period ahead, in the dataset's own units."
+        }
+      ],
+      "caveats": [
+        "Skill is measured against carry-forward, the only honest baseline for a forecast."
+      ]
+    },
+    {
+      "slug": "segmentation",
+      "task": "clustering",
+      "algorithm": "kmeans",
+      "run_id": "63dd74d87d8d4d55a0e52472288527de",
+      "evaluation": "held-out test split",
+      "endpoint": {
+        "service": "segmentation",
+        "namespace": "ml-serving"
+      },
+      "threshold": null,
+      "threshold_scale": "cost-optimal on test",
+      "probability_key": "score",
+      "decision_key": "decision",
+      "score_label": "Assigned segment",
+      "fields": [
+        {
+          "name": "recency_days",
+          "label": "Recency Days",
+          "type": "number",
+          "default": 12
+        },
+        {
+          "name": "frequency",
+          "label": "Frequency",
+          "type": "number",
+          "default": 240
+        },
+        {
+          "name": "monetary",
+          "label": "Monetary",
+          "type": "number",
+          "default": 41000
+        },
+        {
+          "name": "avg_ticket",
+          "label": "Avg Ticket",
+          "type": "number",
+          "default": 68
+        },
+        {
+          "name": "category_diversity",
+          "label": "Category Diversity",
+          "type": "number",
+          "default": 24
+        },
+        {
+          "name": "online_share",
+          "label": "Online Share",
+          "type": "number",
+          "default": 0.28
+        },
+        {
+          "name": "error_rate",
+          "label": "Error Rate",
+          "type": "number",
+          "default": 0.02
+        },
+        {
+          "name": "utilisation",
+          "label": "Utilisation",
+          "type": "number",
+          "default": 0.9
+        },
+        {
+          "name": "debt_to_income",
+          "label": "Debt To Income",
+          "type": "number",
+          "default": 1.8
+        }
+      ],
+      "metrics": [
+        {
+          "key": "k",
+          "value": 3,
+          "unit": null,
+          "why": "Number of clusters chosen."
+        },
+        {
+          "key": "silhouette",
+          "value": 0.1941,
+          "unit": null,
+          "why": "How well-separated the clusters are (−1 to 1). Above ~0.2 is usable segmentation; high values on small k can be trivial."
+        },
+        {
+          "key": "stability_ari",
+          "value": 0.8293,
+          "unit": null,
+          "why": "Adjusted Rand index between bootstrap resamples: whether the same clients land in the same cluster when the data is perturbed."
+        },
+        {
+          "key": "calinski_harabasz",
+          "value": 215.7878,
+          "unit": null,
+          "why": "Ratio of between- to within-cluster dispersion; only comparable at fixed k and feature set."
+        },
+        {
+          "key": "davies_bouldin",
+          "value": 1.452,
+          "unit": null,
+          "why": "Average cluster similarity, lower is better; also only comparable at fixed k."
+        },
+        {
+          "key": "n_clients",
+          "value": 1219,
+          "unit": null,
+          "why": "Entities clustered."
+        }
+      ],
+      "caveats": []
+    },
+    {
+      "slug": "health-index",
+      "task": "scoring",
+      "algorithm": "composite-index",
+      "run_id": "6f7bf5769cd34f06aa4b96b6a6e3ba65",
+      "evaluation": "held-out test split",
+      "endpoint": {
+        "service": "health-index",
+        "namespace": "ml-serving"
+      },
+      "threshold": null,
+      "threshold_scale": "cost-optimal on test",
+      "probability_key": "score",
+      "decision_key": "decision",
+      "score_label": "Health index",
+      "fields": [
+        {
+          "name": "savings_rate",
+          "label": "Savings Rate",
+          "type": "number",
+          "default": 0.12
+        },
+        {
+          "name": "spend_volatility",
+          "label": "Spend Volatility",
+          "type": "number",
+          "default": 0.35
+        },
+        {
+          "name": "utilisation",
+          "label": "Utilisation",
+          "type": "number",
+          "default": 0.9
+        },
+        {
+          "name": "debt_to_income",
+          "label": "Debt To Income",
+          "type": "number",
+          "default": 1.8
+        },
+        {
+          "name": "buffer_months",
+          "label": "Buffer Months",
+          "type": "number",
+          "default": 0.4
+        },
+        {
+          "name": "category_diversity",
+          "label": "Category Diversity",
+          "type": "number",
+          "default": 24
+        },
+        {
+          "name": "fraud_exposure",
+          "label": "Fraud Exposure",
+          "type": "number",
+          "default": 0.001
+        }
+      ],
+      "metrics": [
+        {
+          "key": "spearman_vs_credit_score",
+          "value": 0.0607,
+          "unit": null,
+          "why": "Rank correlation with an independent credit score: near-zero means the index measures something else, which is the finding."
+        },
+        {
+          "key": "index_median",
+          "value": 39.36,
+          "unit": null,
+          "why": "Median index value across clients."
+        },
+        {
+          "key": "band_D_mean_index",
+          "value": 29.6942,
+          "unit": null,
+          "why": "Mean index in the weakest credit band — the sanity check that the index points the same way the band does."
+        }
+      ],
+      "caveats": [
+        "The health index barely correlates with the credit score (ρ 0.061). That is a finding, not a bug: it measures spending resilience, not creditworthiness."
+      ]
+    },
+    {
+      "slug": "decision-policy",
+      "task": "policy",
+      "algorithm": "unknown",
+      "run_id": "7496c182dc744210983c2efdb3aa74c6",
+      "evaluation": "held-out test split",
+      "endpoint": {
+        "service": "decision-policy",
+        "namespace": "ml-serving"
+      },
+      "threshold": null,
+      "threshold_scale": "cost-optimal on test",
+      "probability_key": "probability",
+      "decision_key": "decision",
+      "score_label": "Policy action",
+      "fields": [
+        {
+          "name": "amount_abs_log",
+          "label": "Amount Abs Log",
+          "type": "number",
+          "default": 4.2
+        },
+        {
+          "name": "hour",
+          "label": "Hour",
+          "type": "number",
+          "default": 14
+        },
+        {
+          "name": "dow",
+          "label": "Dow",
+          "type": "number",
+          "default": 2
+        },
+        {
+          "name": "month",
+          "label": "Month",
+          "type": "number",
+          "default": 6
+        },
+        {
+          "name": "is_online",
+          "label": "Is Online",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "name": "has_error",
+          "label": "Has Error",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "name": "credit_limit",
+          "label": "Credit Limit",
+          "type": "number",
+          "default": 12000
+        },
+        {
+          "name": "current_age",
+          "label": "Current Age",
+          "type": "number",
+          "default": 45
+        },
+        {
+          "name": "credit_score",
+          "label": "Credit Score",
+          "type": "number",
+          "default": 720
+        },
+        {
+          "name": "yearly_income",
+          "label": "Yearly Income",
+          "type": "number",
+          "default": 60000
+        },
+        {
+          "name": "total_debt",
+          "label": "Total Debt",
+          "type": "number",
+          "default": 120000
+        },
+        {
+          "name": "mcc",
+          "label": "Mcc",
+          "type": "category",
+          "default": "5411"
+        },
+        {
+          "name": "use_chip",
+          "label": "Use Chip",
+          "type": "category",
+          "default": "Swipe Transaction"
+        },
+        {
+          "name": "card_brand",
+          "label": "Card Brand",
+          "type": "category",
+          "default": "Mastercard"
+        },
+        {
+          "name": "card_type",
+          "label": "Card Type",
+          "type": "category",
+          "default": "Debit"
+        }
+      ],
+      "metrics": [
+        {
+          "key": "supervised_reward_per_txn",
+          "value": -0.0035,
+          "unit": "$",
+          "why": "Realised reward per transaction when the supervised policy decides."
+        },
+        {
+          "key": "bandit_reward_per_txn",
+          "value": -2.5351,
+          "unit": "$",
+          "why": "Realised reward per transaction for the contextual bandit — reported even though it loses."
+        },
+        {
+          "key": "always_allow_reward_per_txn",
+          "value": -0.2133,
+          "unit": "$",
+          "why": "Reward of the trivial allow-everything baseline the other two must beat."
+        },
+        {
+          "key": "supervised_roc_auc",
+          "value": 0.8186,
+          "unit": null,
+          "why": "AUC of the supervised scorer that drives the policy."
+        },
+        {
+          "key": "supervised_pr_auc",
+          "value": 0.0131,
+          "unit": null,
+          "why": "PR-AUC of the supervised scorer; low absolute value is the point of the negative result."
+        }
+      ],
+      "caveats": [
+        "A reported negative result: the contextual bandit loses badly (−$2.54/txn vs −$0.0035 for the supervised policy). Kept visible on purpose."
+      ]
+    }
+  ],
+  "trainjobs": [
+    {
+      "name": "txf-fraud-deep-v4",
+      "namespace": "ml-training",
+      "image": "shuqba/transactions-fraud:20261203",
+      "runtime": "kubeflow trainer",
+      "status": "Complete"
+    },
+    {
+      "name": "txf-expense-forecast-v4",
+      "namespace": "ml-training",
+      "image": "shuqba/transactions-fraud:20261203",
+      "runtime": "kubeflow trainer",
+      "status": "Complete"
+    },
+    {
+      "name": "txf-segmentation-v4",
+      "namespace": "ml-training",
+      "image": "shuqba/transactions-fraud:20261203",
+      "runtime": "kubeflow trainer",
+      "status": "Complete"
+    },
+    {
+      "name": "txf-health-index-v4",
+      "namespace": "ml-training",
+      "image": "shuqba/transactions-fraud:20261203",
+      "runtime": "kubeflow trainer",
+      "status": "Complete"
+    },
+    {
+      "name": "txf-decision-policy-v6",
+      "namespace": "ml-training",
+      "image": "shuqba/transactions-fraud:20261203",
+      "runtime": "kubeflow trainer",
+      "status": "Complete"
+    }
+  ],
+  "stack": {
+    "MLflow": "https://mlflow.shuqba.co",
+    "Jupyter": "https://jupyter.shuqba.co",
+    "KServe services": "fraud-deep · expense-forecast · segmentation · health-index · decision-policy"
+  }
+}

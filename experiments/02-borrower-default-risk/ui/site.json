@@ -1,0 +1,115 @@
+{
+  "slug": "02-borrower-default-risk",
+  "title": "Borrower risk — segmentation, not a default probability",
+  "subtitle": "The requested dataset has no outcome column, so this ships unsupervised segments plus a documented composite index that is explicitly not a PD.",
+  "dataset": {
+    "name": "Borrower transactions (Kaggle)",
+    "pulled_at": "2026-12-03T07:09:35+00:00",
+    "files": [
+      {
+        "name": "unclean_customer_data.csv",
+        "bytes": 682544,
+        "sha256": "3aed5555925033e69718f335631fd1a8"
+      }
+    ],
+    "target": null,
+    "rows": 6002,
+    "clean_s3": "s3://datasets/borrower-default-risk/clean/",
+    "raw_s3": "s3://datasets/borrower-default-risk/raw/",
+    "notes": [
+      "No labelled default column exists in this dataset — see the caveats. Any PD from it would be invented."
+    ]
+  },
+  "models": [
+    {
+      "slug": "borrower-risk-segments",
+      "task": "clustering",
+      "algorithm": "KMeans, k=2",
+      "run_id": "2292cd02a84942f49b19a45ebb11f551",
+      "evaluation": "bootstrap stability",
+      "endpoint": {
+        "service": "borrower-risk-segments",
+        "namespace": "ml-serving"
+      },
+      "probability_key": "segment",
+      "decision_key": "segment_label",
+      "score_label": "Assigned segment",
+      "fields": [
+        {
+          "name": "Age",
+          "label": "Age",
+          "type": "number",
+          "default": 34.0
+        },
+        {
+          "name": "Annual_Income",
+          "label": "Annual Income",
+          "type": "number",
+          "default": 39824.46
+        },
+        {
+          "name": "Spending_Score",
+          "label": "Spending Score",
+          "type": "number",
+          "default": 43.29
+        },
+        {
+          "name": "Purchase_Frequency",
+          "label": "Purchase Frequency",
+          "type": "number",
+          "default": 9.0
+        },
+        {
+          "name": "Transaction_Amount",
+          "label": "Transaction Amount",
+          "type": "number",
+          "default": 88.48
+        }
+      ],
+      "metrics": [
+        {
+          "key": "k",
+          "value": 2,
+          "unit": null,
+          "why": "Number of clusters chosen."
+        },
+        {
+          "key": "silhouette",
+          "value": 0.25045352439500757,
+          "unit": null,
+          "why": "How well-separated the clusters are (−1 to 1). Above ~0.2 is usable segmentation; high values on small k can be trivial."
+        },
+        {
+          "key": "stability_ari",
+          "value": 0.9785515274425775,
+          "unit": null,
+          "why": "Bootstrap ARI: whether the same borrower keeps the same segment when the data is resampled."
+        },
+        {
+          "key": "calinski_harabasz",
+          "value": 2187.0997880909863,
+          "unit": null,
+          "why": "Ratio of between- to within-cluster dispersion; only comparable at fixed k and feature set."
+        }
+      ],
+      "caveats": [
+        "This is **not** a probability of default. The dataset carries no outcome column, so nothing here was trained against repayment.",
+        "The composite risk index is a documented score, not a calibrated PD, and must not be presented as one."
+      ]
+    }
+  ],
+  "trainjobs": [
+    {
+      "name": "borrower-risk-segments",
+      "namespace": "ml-training",
+      "image": "shuqba/borrower-default:train-20261203",
+      "runtime": "torch-distributed",
+      "status": "Complete"
+    }
+  ],
+  "stack": {
+    "MLflow": "https://mlflow.shuqba.co",
+    "Jupyter": "https://jupyter.shuqba.co",
+    "MNIST-similarity": "n/a"
+  }
+}
