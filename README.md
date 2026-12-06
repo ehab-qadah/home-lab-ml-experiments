@@ -41,6 +41,7 @@ Docs: <https://docs.nvidia.com/sdgm/kumo-engine/get-started-with-kumo-engine/ove
 ## Layout
 
 ```
+results/            the three runs' metrics.json + summary + comparison, committed (20 KB)
 src/prepare.py      Berka CSVs -> typed Parquet (delimiter, case, YYMMDD dates, district id)
 src/graph.py        the eight tables, eight edges and the PQL — one definition
 src/run_kumo.py     snapshot -> train -> score the held-out split -> metrics.json

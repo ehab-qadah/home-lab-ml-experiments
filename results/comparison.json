@@ -1,0 +1,42 @@
+{
+  "kumo": {
+    "protocol": "Kumo Engine single held-out third (SPLIT == 2)",
+    "n": 83,
+    "positives": 7,
+    "base_rate": 0.0843,
+    "features": "none hand-built (graph context)",
+    "metrics": {
+      "roc_auc": 0.8791,
+      "pr_auc": 0.4782,
+      "ks": 0.7287,
+      "brier": 0.0647
+    }
+  },
+  "baseline": {
+    "source": "mlflow",
+    "experiment": "berka-credit",
+    "run_id": "08403ec733004500a25e268720988b2b",
+    "run_name": "pd-loan-lgbm",
+    "protocol": "StratifiedGroupKFold out-of-fold over all loans",
+    "n": 682,
+    "base_rate": 0.1114,
+    "threshold": 0.03,
+    "features": "41",
+    "metrics": {
+      "roc_auc": 0.85,
+      "pr_auc": 0.6171,
+      "ks": 0.5325,
+      "brier": 0.0666
+    },
+    "logistic_roc_auc": 0.8163
+  },
+  "delta_kumo_minus_baseline": {
+    "roc_auc": 0.0291,
+    "pr_auc": -0.1389,
+    "ks": 0.1962,
+    "brier": -0.0019
+  },
+  "comparable": false,
+  "why_not_comparable": "Different evaluation protocols and different n: the baseline reports grouped-CV out-of-fold numbers over all loans, this run reports a single held-out third. Treat the deltas as directional only; a like-for-like test re-fits the baseline on Kumo's train split.",
+  "verdict": "inconclusive: the run-to-run ROC-AUC spread (0.0865) is wider than the +0.0291 difference, so this sample cannot separate the two"
+}

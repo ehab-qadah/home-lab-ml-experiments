@@ -62,9 +62,13 @@ def test_every_edge_resolves():
 
 
 def test_dates_are_timestamps():
-    for table, column in (("LOAN", "DATE"), ("TRANS", "DATE"), ("ACCOUNT", "DATE"), ("ORDERS", "DATE")):
+    for table, column in (("LOAN", "DATE"), ("TRANS", "DATE"), ("ACCOUNT", "DATE"), ("CARD", "ISSUED")):
         values = load(table)[column]
         assert pd.api.types.is_datetime64_any_dtype(values), f"{table}.{column} is {values.dtype}"
+
+    # This distribution of Berka has no date on standing orders at all; asserting its
+    # absence keeps the fact visible instead of letting a future pull add one silently.
+    assert "DATE" not in load("ORDERS").columns
 
 
 def test_label_rate_is_plausible():
