@@ -217,6 +217,17 @@ def human_bytes(n) -> str:
     return f"{n:.1f} TB"
 
 
+def human_key(key: str) -> str:
+    """`test_pr_auc` is a column name, not a label. Badges read as prose."""
+    text = key.replace("_", " ")
+    for prefix in ("test ", "val ", "primary "):
+        if text.startswith(prefix):
+            text = text[len(prefix):] + " (held-out)" if prefix == "test " else text[len(prefix):]
+    for acronym in ("roc auc", "pr auc", "auc", "ks", "pd", "mae", "ari", "r2"):
+        text = text.replace(acronym, acronym.upper())
+    return text
+
+
 def fmt(value, unit: str | None = None) -> str:
     if isinstance(value, (int, float)):
         text = f"{value:,.4f}" if isinstance(value, float) else f"{value:,}"
@@ -224,11 +235,11 @@ def fmt(value, unit: str | None = None) -> str:
     return esc(value) + (unit or "")
 
 
-def layout(title: str, body: str, nav: str = "") -> str:
+def layout(title: str, body: str, nav: str = "") -> str:  # nav kept for call sites, unused
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title><style>{CSS}</style></head><body><div class="wrap">
-{nav}{body}
+{body}
 </div></body></html>"""
 
 
@@ -243,14 +254,14 @@ def index_page(sites: list[dict], errors: dict[str, str]) -> str:
         models = s["models"]
         first = models[0]
         metrics = {m["key"]: m["value"] for m in first.get("metrics", [])}
-        headline = next((f"{k} <b>{fmt(v)}</b>" for k, v in metrics.items()
+        headline = next((f"{human_key(k)} <b>{fmt(v)}</b>" for k, v in metrics.items()
                          if any(t in k.lower() for t in ("auc", "silhouette", "skill", "r2", "r²"))),
                         "")
         cards.append(f"""<a class="card" href="/{esc(s['slug'])}/">
   <div style="font-size:17px;font-weight:650;margin-bottom:4px">{esc(s['title'])}</div>
   <div class="muted" style="margin-bottom:10px">{esc(s.get('subtitle', ''))}</div>
   <div><span class="badge">{len(models)} model{'s' if len(models) > 1 else ''}</span>
-  <span class="badge">{((s.get('dataset') or {}).get('rows') or 0):,} rows</span>
+  {f"<span class='badge'>{(s.get('dataset') or {}).get('rows'):,} rows</span>" if (s.get('dataset') or {}).get('rows') else ''}
   {'<span class="badge">' + headline + '</span>' if headline else ''}</div>
 </a>""")
     err_cards = "".join(
@@ -273,7 +284,7 @@ def site_page(spec: dict) -> str:
     models = spec["models"]
     badges = []
     for entry in (models[0].get("metrics") or [])[:3]:
-        badges.append(f'<span class="badge">{esc(entry["key"])} <b>{fmt(entry["value"])}</b></span>')
+        badges.append(f'<span class="badge">{esc(human_key(entry["key"]))} <b>{fmt(entry["value"])}</b></span>')
     for m in models:
         if m.get("threshold") is not None:
             badges.append(f'<span class="badge">threshold <b>{m["threshold"]:.4f}</b></span>')
@@ -371,7 +382,7 @@ def site_page(spec: dict) -> str:
 <p class="sub">{esc(spec.get('subtitle', ''))}</p>
 <div>{''.join(badges)}</div>
 
-<h2>Score an applicant</h2>
+<h2>Score a row</h2>
 <div class="grid g2">
   <div class="card">{panel}</div>
   <div class="card" id="out"><p class="muted" style="margin:0">Score a row to see the model's
